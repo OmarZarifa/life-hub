@@ -93,12 +93,12 @@ class _OrganizerState extends State<Organizer> {
       await widget.journal?.write(next);
       if (!mounted) return;
       final timed = entries
-          .where((e) => ids.contains(e.id) && e.due != null)
+          .where((e) => ids.contains(e.id) && e.reminderAt != null)
           .map((e) => e.id)
           .toSet();
       setState(() => entries = next);
       for (final item in changes) {
-        if (item.due == null && !timed.contains(item.id)) continue;
+        if (item.reminderAt == null && !timed.contains(item.id)) continue;
         try {
           final success = await reminders.sync(item, deleted: delete);
           if (!success && mounted) message(s.noAlert);
@@ -205,7 +205,8 @@ class _OrganizerState extends State<Organizer> {
               subtitle: Text(
                 [
                   category(s, e.kind),
-                  if (e.due != null) dateLabel(context, e.due!),
+                  if (e.due != null)
+                    dateLabel(context, e.due!, dateOnly: e.dateOnly),
                 ].join(' · '),
               ),
               onTap: () => review([e]),

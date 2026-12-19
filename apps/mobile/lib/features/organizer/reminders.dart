@@ -21,7 +21,7 @@ class Reminders {
       ready = true;
     }
     await plugin.cancel(id: item.id);
-    final due = item.due;
+    final due = item.reminderAt;
     if (deleted || item.done || due == null || !due.isAfter(DateTime.now())) {
       return true;
     }

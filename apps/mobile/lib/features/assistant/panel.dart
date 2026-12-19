@@ -119,7 +119,11 @@ class _AssistantPanelState extends State<AssistantPanel> {
                     subtitle: Text(
                       row.due == null
                           ? category(s, row.kind)
-                          : dateLabel(context, row.due!),
+                          : dateLabel(
+                              context,
+                              row.due!,
+                              dateOnly: row.dateOnly,
+                            ),
                     ),
                   ),
               ],

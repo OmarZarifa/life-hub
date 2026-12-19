@@ -33,3 +33,7 @@ test("answer uses a separate response contract", async () => {
     { answer: "unknown" },
   );
 });
+test("keeps the calendar day without making up a midnight reminder", async () => {
+  const items = [{ kind: "event", title: "Visit", due: "2026-12-21" }];
+  assert.deepEqual(await respond(input, "fake", mock({ items })), { items });
+});

@@ -17,7 +17,7 @@
   "review": "Review",
   "add": "Add",
   "remove": "Delete",
-  "when": "Set date & reminder",
+  "when": "Choose date",
   "empty": "Nothing here yet",
   "search": "Search your memory",
   "home": "Capture",
@@ -30,7 +30,7 @@
   "stopSpeech": "Stop",
   "speechIssue": "Speech unavailable. Check permissions or type instead.",
   "removeConfirm": "Delete permanently?",
-  "needsTime": "Choose a date and time for each event.",
+  "needsTime": "Choose an event date",
   "manual": "Review before saving",
   "speechInfo": "Uses your phone’s speech service, which may process audio online.",
   "play": "Play",
@@ -45,5 +45,7 @@
   "fallback": "AI unavailable. Showing local results.",
   "matches": "Local matches",
   "askHint": "Where’s my passport?",
-  "noMatches": "No matches. Try a keyword."
+  "noMatches": "No matches. Try a keyword.",
+  "addTime": "Add time (optional)",
+  "noTime": "No time"
 }

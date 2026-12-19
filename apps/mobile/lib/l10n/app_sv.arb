@@ -17,7 +17,7 @@
   "review": "Granska",
   "add": "Lägg till",
   "remove": "Radera",
-  "when": "Välj tid och påminnelse",
+  "when": "Välj datum",
   "empty": "Inget här än",
   "search": "Sök i dina minnen",
   "home": "Fånga",
@@ -30,7 +30,7 @@
   "stopSpeech": "Stoppa",
   "speechIssue": "Diktering är inte tillgänglig. Kontrollera behörigheter eller skriv.",
   "removeConfirm": "Radera permanent?",
-  "needsTime": "Välj datum och tid för varje händelse.",
+  "needsTime": "Välj datum för händelsen",
   "manual": "Granska innan du sparar",
   "speechInfo": "Använder telefonens taltjänst som kan bearbeta ljud online.",
   "play": "Spela",
@@ -45,5 +45,7 @@
   "fallback": "AI är inte tillgänglig. Visar lokala resultat.",
   "matches": "Lokala träffar",
   "askHint": "Var är mitt pass?",
-  "noMatches": "Inga träffar. Prova ett annat sökord."
+  "noMatches": "Inga träffar. Prova ett annat sökord.",
+  "addTime": "Lägg till tid (valfritt)",
+  "noTime": "Utan tid"
 }

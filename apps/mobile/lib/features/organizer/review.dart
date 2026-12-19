@@ -9,8 +9,9 @@ String category(Strings s, Kind kind) => switch (kind) {
   Kind.task => s.task,
   Kind.shopping => s.shopping,
 };
-String dateLabel(BuildContext context, DateTime date) {
+String dateLabel(BuildContext context, DateTime date, {bool dateOnly = false}) {
   final local = MaterialLocalizations.of(context);
+  if (dateOnly) return local.formatFullDate(date);
   return '${local.formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
 }
 
@@ -33,14 +34,31 @@ class _ReviewState extends State<Review> {
       lastDate: DateTime(2200),
     );
     if (date == null || !mounted) return;
+    final old = item.due;
+    final keep = old != null && !item.dateOnly;
+    update(
+      index,
+      due: keep
+          ? DateTime(date.year, date.month, date.day, old.hour, old.minute)
+          : date,
+      dateOnly: !keep,
+    );
+  }
+
+  Future<void> pickTime(int index) async {
+    final item = items[index];
+    final date = item.due!;
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(item.due ?? now),
+      initialTime: item.dateOnly
+          ? TimeOfDay.now()
+          : TimeOfDay.fromDateTime(date),
     );
     if (time == null || !mounted) return;
     update(
       index,
       due: DateTime(date.year, date.month, date.day, time.hour, time.minute),
+      dateOnly: false,
     );
   }
 
@@ -50,6 +68,7 @@ class _ReviewState extends State<Review> {
     Kind? kind,
     DateTime? due,
     bool clear = false,
+    bool? dateOnly,
   }) {
     final e = items[i];
     setState(
@@ -58,6 +77,7 @@ class _ReviewState extends State<Review> {
         kind ?? e.kind,
         id: e.id,
         done: e.done,
+        dateOnly: clear ? false : dateOnly ?? e.dateOnly,
         due: clear ? null : due ?? e.due,
       ),
     );
@@ -114,11 +134,12 @@ class _ReviewState extends State<Review> {
                           Expanded(
                             child: TextButton.icon(
                               onPressed: () => schedule(i),
-                              icon: const Icon(Icons.schedule),
+                              icon: const Icon(Icons.calendar_today_outlined),
                               label: Text(
                                 items[i].due == null
                                     ? s.when
-                                    : dateLabel(context, items[i].due!),
+                                    : MaterialLocalizations.of(context)
+                                          .formatFullDate(items[i].due!),
                               ),
                             ),
                           ),
@@ -129,6 +150,30 @@ class _ReviewState extends State<Review> {
                             ),
                         ],
                       ),
+                      if (items[i].due != null)
+                        Wrap(
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => pickTime(i),
+                              icon: const Icon(Icons.schedule),
+                              label: Text(
+                                items[i].dateOnly
+                                    ? s.addTime
+                                    : TimeOfDay.fromDateTime(items[i].due!)
+                                          .format(context),
+                              ),
+                            ),
+                            if (!items[i].dateOnly)
+                              TextButton(
+                                onPressed: () => update(
+                                  i,
+                                  due: DateUtils.dateOnly(items[i].due!),
+                                  dateOnly: true,
+                                ),
+                                child: Text(s.noTime),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
