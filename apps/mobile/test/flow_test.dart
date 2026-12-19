@@ -1,9 +1,17 @@
+import 'package:life_hub/features/assistant/nano.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:life_hub/app.dart';
 
 void main() {
   testWidgets('review shopping, check off and remove', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(Nano.channel, (call) async {
+      expect(call.method, "generate");
+      expect(call.arguments, contains("buy flour and milk"));
+      return '{"items":[{"kind":"shopping","title":"flour"},{"kind":"shopping","title":"milk"}]}';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(Nano.channel, null));
     await tester.pumpWidget(LifeHubApp(saveLanguage: (_) async {}));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'buy flour and milk');

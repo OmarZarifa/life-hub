@@ -1,3 +1,5 @@
+import 'nano.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/strings.dart';
@@ -93,7 +95,9 @@ class _AssistantPanelState extends State<AssistantPanel> {
     input.clear();
     String? answer;
     try {
-      answer = await widget.gateway?.ask(question, rows);
+      answer =
+          await (widget.gateway?.ask(question, rows) ??
+              Nano.ask(question, rows));
     } catch (_) {
       answer = s.fallback;
     }

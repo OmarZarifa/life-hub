@@ -47,5 +47,10 @@
   "askHint": "Where’s my passport?",
   "noMatches": "No matches. Try a keyword.",
   "addTime": "Add time (optional)",
-  "noTime": "No time"
+  "noTime": "No time",
+  "noAi": "AI unavailable. Retry or save the text manually.",
+  "nanoDownload": "Download the on-device model? It can be large. Wi-Fi recommended.",
+  "download": "Download",
+  "retry": "Ready. Tap the arrow again.",
+  "manualEntry": "Save manually"
 }

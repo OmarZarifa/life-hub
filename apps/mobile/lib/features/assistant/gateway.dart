@@ -1,3 +1,5 @@
+import '../organizer/parser.dart';
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -43,24 +45,7 @@ class Gateway {
 
   Future<List<Entry>> extract(String text) async {
     final data = await _send('extract', text);
-    final items = data['items'] as List;
-    if (items.isEmpty || items.length > 30) throw const FormatException();
-    return items.map((item) {
-      final raw = item['due'] as String?;
-      final date = raw == null ? null : DateTime.tryParse(raw);
-      final valid =
-          date != null &&
-          (raw!.length == 10 || raw.length == 16) &&
-          date.year >= 1900 &&
-          date.year <= 2200 &&
-          date.toIso8601String().substring(0, raw.length) == raw;
-      return Entry(
-        item['title'] as String,
-        Kind.values.byName(item['kind'] as String),
-        due: valid ? date : null,
-        dateOnly: valid && raw.length == 10,
-      );
-    }).toList();
+    return parseSuggestions(data);
   }
 
   Future<String> ask(String text, List<Entry> entries) async =>

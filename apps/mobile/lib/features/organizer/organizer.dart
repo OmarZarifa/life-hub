@@ -8,7 +8,10 @@ import '../voice/dictation.dart';
 import '../voice/recordings.dart';
 import 'entry.dart';
 import 'journal.dart';
-import 'parser.dart';
+import '../assistant/nano.dart';
+
+import 'package:flutter/services.dart';
+
 import 'reminders.dart';
 import 'review.dart';
 
@@ -26,19 +29,48 @@ class _OrganizerState extends State<Organizer> {
     final prompt = text.text.trim();
     if (waiting || prompt.isEmpty || !loaded) return;
     setState(() => waiting = true);
-    List<Entry> items;
+    final s = Strings.of(context)!;
     try {
-      items =
-          await gateway?.extract(prompt) ??
-          Parser().parse(prompt, DateTime.now());
-    } catch (_) {
+      final items = await (gateway?.extract(prompt) ?? Nano.extract(prompt));
+      if (mounted && text.text.trim() == prompt) {
+        await review(items, fresh: true);
+      }
+    } on PlatformException catch (e) {
       if (!mounted) return;
-      message(Strings.of(context)!.fallback);
-      items = Parser().parse(prompt, DateTime.now());
+      if (e.code == 'download') {
+        final consent = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Gemini Nano'),
+            content: Text(s.nanoDownload),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text(s.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(s.download),
+              ),
+            ],
+          ),
+        );
+        if (consent == true && mounted) {
+          try {
+            final ok = await Nano.download();
+            if (mounted) message(ok ? s.retry : s.noAi);
+          } catch (_) {
+            if (mounted) message(s.noAi);
+          }
+        }
+      } else {
+        message(s.noAi);
+      }
+    } catch (_) {
+      if (mounted) message(s.noAi);
+    } finally {
+      if (mounted) setState(() => waiting = false);
     }
-    if (!mounted) return;
-    setState(() => waiting = false);
-    if (text.text.trim() == prompt) await review(items, fresh: true);
   }
 
   final reminders = Reminders();
@@ -259,6 +291,18 @@ class _OrganizerState extends State<Organizer> {
             ],
           ),
           if (waiting) const LinearProgressIndicator(),
+          if (tab == 0 && !listening)
+            TextButton(
+              onPressed: waiting
+                  ? null
+                  : () {
+                      final value = text.text.trim();
+                      if (value.isNotEmpty) {
+                        review([Entry(value, Kind.note)], fresh: true);
+                      }
+                    },
+              child: Text(s.manualEntry),
+            ),
           Expanded(
             child: IndexedStack(
               index: tab,

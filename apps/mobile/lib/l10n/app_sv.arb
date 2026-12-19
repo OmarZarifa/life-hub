@@ -47,5 +47,10 @@
   "askHint": "Var är mitt pass?",
   "noMatches": "Inga träffar. Prova ett annat sökord.",
   "addTime": "Lägg till tid (valfritt)",
-  "noTime": "Utan tid"
+  "noTime": "Utan tid",
+  "noAi": "AI är inte tillgänglig. Försök igen eller spara manuellt.",
+  "nanoDownload": "Vill du hämta modellen? Använd helst wifi.",
+  "download": "Hämta",
+  "retry": "Klart. Tryck på pilen igen.",
+  "manualEntry": "Spara manuellt"
 }
