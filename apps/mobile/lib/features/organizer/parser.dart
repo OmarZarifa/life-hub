@@ -3,7 +3,7 @@ import 'entry.dart';
 /// Offline suggestions only. All dates remain editable before saving.
 class Parser {
   static final _buy = RegExp(
-    r'^(?:(?:بدي|لازم|اليوم|بكرا|بكرة|و|i need to|i must|jag måste|jag ska)\s*)*(?:[اأ]شتري|اشتري|جيب|buy|köp[a]?)\s+',
+    r'^(?:(?:بدي|لازم|اليوم|بكرا|بكرة|بكره|و|i need to|i must|jag måste|jag ska)\s*)*(?:[اأ]شتري|اشتري|جيب|buy|köp[a]?)\s+',
     caseSensitive: false,
   );
   static final _event = RegExp(
@@ -15,7 +15,7 @@ class Parser {
     caseSensitive: false,
   );
   static final _split = RegExp(
-    r'(?:[.،,;\n]+\s*|\s+(?:and |och |و))(?=و?(?:بكرا|لازم|عندي|بدي|اتصل|موعد|call |i |meeting|appointment|jag |ring |möte|buy |köp))|\n+',
+    r'(?:\s+|[،,]\s*)و?(?:بعدها|بعدين|من بعدها)\s+(?=(?:[اأ]شتري|لازم|بدي|عندي|[اأ]تصل|[اأ]روح))|(?:[.،,;\n]+\s*|\s+(?:and |och |و))(?=و?(?:بكرا|لازم|عندي|بدي|اتصل|موعد|call |i |meeting|appointment|jag |ring |möte|buy |köp))|\n+',
     caseSensitive: false,
   );
   List<Entry> parse(String text, DateTime now) {

@@ -4,6 +4,15 @@ import 'package:life_hub/features/organizer/parser.dart';
 
 void main() {
   final now = DateTime(2026, 12, 31);
+  test('separates a purchase after a school call without punctuation', () {
+    final entries = Parser().parse(
+      'بكره عندي موعد ما عند الدكتور ولازم ادق للمدرسه اساله اسال عن شو لازم جيب وبعدها اشتري طحين',
+      now,
+    );
+    expect(entries.map((x) => x.kind), [Kind.event, Kind.task, Kind.shopping]);
+    expect(entries[1].title, endsWith('شو لازم جيب'));
+    expect(entries.last.title, 'طحين');
+  });
   test('mixed Arabic capture and year boundary', () {
     final entries = Parser().parse(
       'لازم أشتري كيلوين طحين وحليب، وعندي موعد بالسفارة بكرا الساعة تسعة الصبح، ولازم أتصل بالشركة',
