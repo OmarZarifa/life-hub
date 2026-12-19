@@ -1,0 +1,6 @@
+{
+  "language": "Language",
+  "device": "Device language",
+  "prompt": "What’s on your mind?",
+  "error": "Something went wrong. Try again."
+}

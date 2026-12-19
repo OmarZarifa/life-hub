@@ -1,16 +1,22 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const LifeHubApp());
-}
+import 'app.dart';
 
-class LifeHubApp extends StatelessWidget {
-  const LifeHubApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('LifeHub'))),
-    );
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final store = SharedPreferencesAsync();
+  const key = 'language';
+  String? current;
+  try {
+    current = await store.getString(key);
+  } on Exception {
+    // A missing preference store should not block startup.
   }
+  runApp(
+    LifeHubApp(
+      initialLanguage: current,
+      saveLanguage: (code) => store.setString(key, code),
+    ),
+  );
 }
