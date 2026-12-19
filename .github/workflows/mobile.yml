@@ -16,10 +16,16 @@ env:
   FLUTTER_VERSION: '3.50.3'
 jobs:
   quality:
+    # Mobile checks also cover the single-user gateway contract.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test apps/api/assistant.test.ts
+        working-directory: .
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
