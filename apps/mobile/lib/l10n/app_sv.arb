@@ -2,5 +2,11 @@
   "language": "Språk",
   "device": "Enhetens språk",
   "prompt": "Vad tänker du på?",
-  "error": "Något gick fel. Försök igen."
+  "error": "Något gick fel. Försök igen.",
+  "start": "Tryck för att spela in",
+  "stop": "Spara inspelning",
+  "cancel": "Avbryt",
+  "mic": "Tillåt mikrofonåtkomst i inställningarna.",
+  "saved": "Sparad på den här enheten",
+  "recording": "Spelar in…"
 }

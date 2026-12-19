@@ -2,5 +2,11 @@
   "language": "Language",
   "device": "Device language",
   "prompt": "What’s on your mind?",
-  "error": "Something went wrong. Try again."
+  "error": "Something went wrong. Try again.",
+  "start": "Tap to record",
+  "stop": "Save recording",
+  "cancel": "Discard",
+  "mic": "Allow microphone access in Settings to record.",
+  "saved": "Saved on this device",
+  "recording": "Recording…"
 }

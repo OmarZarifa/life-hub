@@ -1,3 +1,5 @@
+import 'features/voice/capture.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/generated/strings.dart';
@@ -66,7 +68,7 @@ class _LifeHubAppState extends State<LifeHubApp> {
               ),
             ],
           ),
-          body: Center(child: Text(strings.prompt)),
+          body: const Capture(),
         );
       },
     ),
