@@ -1,3 +1,6 @@
+import '../assistant/gateway.dart';
+import '../assistant/panel.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/strings.dart';
@@ -17,6 +20,27 @@ class Organizer extends StatefulWidget {
 }
 
 class _OrganizerState extends State<Organizer> {
+  Gateway? gateway;
+  bool waiting = false;
+  Future<void> submit() async {
+    final prompt = text.text.trim();
+    if (waiting || prompt.isEmpty || !loaded) return;
+    setState(() => waiting = true);
+    List<Entry> items;
+    try {
+      items =
+          await gateway?.extract(prompt) ??
+          Parser().parse(prompt, DateTime.now());
+    } catch (_) {
+      if (!mounted) return;
+      message(Strings.of(context)!.fallback);
+      items = Parser().parse(prompt, DateTime.now());
+    }
+    if (!mounted) return;
+    setState(() => waiting = false);
+    if (text.text.trim() == prompt) await review(items, fresh: true);
+  }
+
   final reminders = Reminders();
   final text = TextEditingController();
   List<Entry> entries = [];
@@ -200,16 +224,53 @@ class _OrganizerState extends State<Organizer> {
   Widget build(BuildContext context) {
     final s = Strings.of(context)!;
     return Scaffold(
-      body: IndexedStack(
-        index: tab,
+      body: Column(
         children: [
-          Dictation(
-            text: text,
-            busy: (v) => setState(() => listening = v),
-            submit: () =>
-                review(Parser().parse(text.text, DateTime.now()), fresh: true),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.question_answer_outlined),
+                label: Text(s.assistant),
+                onPressed: listening || waiting
+                    ? null
+                    : () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AssistantPanel(entries, gateway),
+                        ),
+                      ),
+              ),
+              IconButton(
+                tooltip: gateway == null ? s.cloud : s.disconnect,
+                icon: Icon(
+                  gateway == null ? Icons.cloud_off_outlined : Icons.cloud_done,
+                ),
+                onPressed: listening || waiting
+                    ? null
+                    : () async {
+                        final next = gateway == null
+                            ? await connect(context)
+                            : null;
+                        if (mounted) setState(() => gateway = next);
+                      },
+              ),
+            ],
           ),
-          lists(s),
+          if (waiting) const LinearProgressIndicator(),
+          Expanded(
+            child: IndexedStack(
+              index: tab,
+              children: [
+                Dictation(
+                  text: text,
+                  busy: (v) => setState(() => listening = v),
+                  submit: submit,
+                ),
+                lists(s),
+              ],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

@@ -36,5 +36,14 @@
   "play": "Spela",
   "localOnly": "Endast ljud · sparas på enheten",
   "spoken": "Dikteringsspråk",
-  "typeHint": "Skriv en tanke…"
+  "typeHint": "Skriv en tanke…",
+  "assistant": "Fråga LifeHub",
+  "cloud": "Anslut AI",
+  "privacy": "Valfritt. Texten och upp till 12 träffar skickas till servern och OpenAI. Använd en betrodd HTTPS-server och sessionstoken, aldrig en API-nyckel.",
+  "token": "Sessionstoken",
+  "disconnect": "Koppla från",
+  "fallback": "AI är inte tillgänglig. Visar lokala resultat.",
+  "matches": "Lokala träffar",
+  "askHint": "Var är mitt pass?",
+  "noMatches": "Inga träffar. Prova ett annat sökord."
 }

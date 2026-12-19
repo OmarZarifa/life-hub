@@ -36,5 +36,14 @@
   "play": "Play",
   "localOnly": "Audio only · saved on this device",
   "spoken": "Spoken language",
-  "typeHint": "Type a thought…"
+  "typeHint": "Type a thought…",
+  "assistant": "Ask LifeHub",
+  "cloud": "Connect AI",
+  "privacy": "Optional. Your text and up to 12 matching entries will go to this server and OpenAI. Use a trusted HTTPS server and its session token, never an API key.",
+  "token": "Session token",
+  "disconnect": "Disconnect",
+  "fallback": "AI unavailable. Showing local results.",
+  "matches": "Local matches",
+  "askHint": "Where’s my passport?",
+  "noMatches": "No matches. Try a keyword."
 }
