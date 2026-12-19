@@ -1,3 +1,7 @@
+import 'package:path_provider/path_provider.dart';
+
+import 'features/organizer/journal.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +20,7 @@ Future<void> main() async {
   runApp(
     LifeHubApp(
       initialLanguage: current,
+      journal: Journal(await getApplicationDocumentsDirectory()),
       saveLanguage: (code) => store.setString(key, code),
     ),
   );

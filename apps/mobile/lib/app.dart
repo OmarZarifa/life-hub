@@ -1,4 +1,5 @@
-import 'features/voice/capture.dart';
+import 'features/organizer/organizer.dart';
+import 'features/organizer/journal.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -8,9 +9,11 @@ class LifeHubApp extends StatefulWidget {
   const LifeHubApp({
     super.key,
     this.initialLanguage,
+    this.journal,
     required this.saveLanguage,
   });
   final String? initialLanguage;
+  final Journal? journal;
   final Future<void> Function(String) saveLanguage;
 
   @override
@@ -68,7 +71,7 @@ class _LifeHubAppState extends State<LifeHubApp> {
               ),
             ],
           ),
-          body: const Capture(),
+          body: Organizer(journal: widget.journal),
         );
       },
     ),

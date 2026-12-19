@@ -8,8 +8,9 @@ import 'recorder.dart';
 enum _Status { idle, recording, denied, saved, failed }
 
 class Capture extends StatefulWidget {
-  const Capture({super.key, this.recorder});
+  const Capture({super.key, this.recorder, this.extra});
   final Recorder? recorder;
+  final Widget? extra;
   @override
   State<Capture> createState() => _CaptureState();
 }
@@ -126,7 +127,7 @@ class _CaptureState extends State<Capture> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               SizedBox(
-                height: 94,
+                height: active ? 94 : 28,
                 child: active
                     ? Column(
                         children: [
@@ -144,6 +145,8 @@ class _CaptureState extends State<Capture> {
                       )
                     : null,
               ),
+              if (!active && widget.extra != null)
+                Padding(padding: EdgeInsets.zero, child: widget.extra),
             ],
           ),
         ),
