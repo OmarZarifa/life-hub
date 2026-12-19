@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -23,7 +26,27 @@ class _DictationState extends State<Dictation> {
   final speech = SpeechToText();
   bool active = false;
   bool starting = false;
-  String? locale;
+  static const channel = MethodChannel('lifehub/dictation');
+  bool native = false;
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isAndroid) {
+      channel.setMethodCallHandler((call) async {
+        if (!mounted || !active) return;
+        if (call.method == 'error') {
+          fail();
+          return;
+        }
+        final words = call.arguments as String?;
+        if (words != null && words.isNotEmpty) {
+          widget.text.text = [if (before.isNotEmpty) before, words].join(' ');
+        }
+        if (call.method == 'final') setActive(false);
+      });
+    }
+  }
+
   String before = '';
   void setActive(bool value) {
     if (!mounted) return;
@@ -42,6 +65,10 @@ class _DictationState extends State<Dictation> {
   Future<void> start() async {
     if (starting) return;
     if (active) {
+      if (native) {
+        await channel.invokeMethod<void>('stop');
+        return;
+      }
       await speech.stop();
       setActive(false);
       return;
@@ -61,9 +88,12 @@ class _DictationState extends State<Dictation> {
         fail();
         return;
       }
+      native =
+          Platform.isAndroid &&
+          await channel.invokeMethod<bool>('start') == true;
+      if (native || !mounted) return;
       await speech.listen(
         listenOptions: SpeechListenOptions(
-          localeId: locale,
           listenMode: ListenMode.dictation,
           cancelOnError: true,
         ),
@@ -85,7 +115,14 @@ class _DictationState extends State<Dictation> {
 
   @override
   void dispose() {
-    if (active) unawaited(speech.cancel());
+    if (Platform.isAndroid) channel.setMethodCallHandler(null);
+    if (active) {
+      if (native) {
+        unawaited(channel.invokeMethod<void>('cancel'));
+      } else {
+        unawaited(speech.cancel());
+      }
+    }
     super.dispose();
   }
 
@@ -127,25 +164,6 @@ class _DictationState extends State<Dictation> {
                 ),
               ),
               const SizedBox(height: 10),
-              DropdownButton<String>(
-                value: locale ?? '',
-                underline: const SizedBox(),
-                items: [
-                  for (final option in {
-                    '': s.device,
-                    'ar-SA': 'العربية',
-                    'en-US': 'English',
-                    'sv-SE': 'Svenska',
-                  }.entries)
-                    DropdownMenuItem(
-                      value: option.key,
-                      child: Text('${s.spoken} · ${option.value}'),
-                    ),
-                ],
-                onChanged: active
-                    ? null
-                    : (v) => setState(() => locale = v == '' ? null : v),
-              ),
               Text(
                 s.speechInfo,
                 textAlign: TextAlign.center,
