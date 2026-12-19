@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/strings.dart';
-import '../voice/capture.dart';
+import '../voice/dictation.dart';
+import '../voice/recordings.dart';
 import 'entry.dart';
 import 'journal.dart';
 import 'parser.dart';
@@ -22,6 +23,7 @@ class _OrganizerState extends State<Organizer> {
   Kind? filter;
   String query = '';
   int tab = 0;
+  bool listening = false;
   bool writing = false;
   bool loaded = false;
 
@@ -198,39 +200,36 @@ class _OrganizerState extends State<Organizer> {
   Widget build(BuildContext context) {
     final s = Strings.of(context)!;
     return Scaffold(
-      body: tab == 0
-          ? Capture(
-              extra: TextField(
-                controller: text,
-                minLines: 1,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: s.textEntry,
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                  suffixIcon: IconButton(
-                    tooltip: s.review,
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    onPressed: loaded
-                        ? () => review(
-                            Parser().parse(text.text, DateTime.now()),
-                            fresh: true,
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            )
-          : lists(s),
+      body: IndexedStack(
+        index: tab,
+        children: [
+          Dictation(
+            text: text,
+            busy: (v) => setState(() => listening = v),
+            submit: () =>
+                review(Parser().parse(text.text, DateTime.now()), fresh: true),
+          ),
+          lists(s),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (index) => setState(() {
-          tab = index;
-          query = '';
-        }),
+        onDestinationSelected: listening
+            ? null
+            : (index) {
+                if (index == 2) {
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Recordings(widget.journal!.directory),
+                    ),
+                  );
+                  return;
+                }
+                setState(() {
+                  tab = index;
+                });
+              },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.mic_none),
@@ -240,6 +239,11 @@ class _OrganizerState extends State<Organizer> {
             icon: const Icon(Icons.checklist),
             label: s.library,
           ),
+          if (widget.journal != null)
+            NavigationDestination(
+              icon: const Icon(Icons.graphic_eq),
+              label: s.audio,
+            ),
         ],
       ),
     );

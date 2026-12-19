@@ -31,5 +31,10 @@
   "speechIssue": "Speech unavailable. Check permissions or type instead.",
   "removeConfirm": "Delete permanently?",
   "needsTime": "Choose a date and time for each event.",
-  "manual": "Review before saving"
+  "manual": "Review before saving",
+  "speechInfo": "Uses your phone’s speech service, which may process audio online.",
+  "play": "Play",
+  "localOnly": "Audio only · saved on this device",
+  "spoken": "Spoken language",
+  "typeHint": "Type a thought…"
 }

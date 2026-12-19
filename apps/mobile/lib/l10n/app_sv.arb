@@ -31,5 +31,10 @@
   "speechIssue": "Diktering är inte tillgänglig. Kontrollera behörigheter eller skriv.",
   "removeConfirm": "Radera permanent?",
   "needsTime": "Välj datum och tid för varje händelse.",
-  "manual": "Granska innan du sparar"
+  "manual": "Granska innan du sparar",
+  "speechInfo": "Använder telefonens taltjänst som kan bearbeta ljud online.",
+  "play": "Spela",
+  "localOnly": "Endast ljud · sparas på enheten",
+  "spoken": "Dikteringsspråk",
+  "typeHint": "Skriv en tanke…"
 }
