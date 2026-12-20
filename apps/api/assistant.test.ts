@@ -236,3 +236,14 @@ test("calendar rendering sorts and deduplicates, without inventing time for day-
     assert.doesNotMatch(lines[1],/:/);
   }
 });
+
+test("deployment checks can identify the Worker without sending user data or secrets", async () => {
+  for (const path of ["/transcribe", "/assistant"]) {
+    const request = new Request("https://example.org" + path, { method: "POST" });
+    const result = await handle(request, voiceEnv, async () => assert.fail("unexpected provider call"));
+    assert.equal(result.status, 401);
+    assert.equal(result.headers.get("X-LifeHub-Version"), "6.1");
+    assert.equal(result.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(await result.json(), {});
+  }
+});

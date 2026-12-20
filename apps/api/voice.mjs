@@ -25,7 +25,13 @@ const providers = {
 };
 
 function reply(status, body = {}) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+  return Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-LifeHub-Version": "6.1",
+    },
+  });
 }
 
 async function handle(request, env, send = fetch) {
