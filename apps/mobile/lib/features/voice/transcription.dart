@@ -7,6 +7,8 @@ abstract interface class Transcriber {
   Future<String> transcribe(Uint8List audio);
 }
 
+class VoiceUnauthorized implements Exception {}
+
 class VoiceQuota implements Exception {}
 
 class VoiceServer implements Transcriber {
@@ -45,6 +47,7 @@ class VoiceServer implements Transcriber {
       final result = await client
           .send(request)
           .timeout(const Duration(seconds: 40));
+      if (result.statusCode == 401) throw VoiceUnauthorized();
       if (result.statusCode == 429) throw VoiceQuota();
       if (result.statusCode != 200) throw const FormatException();
       final data = jsonDecode(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'cloud_voice.dart';
+import 'outbox.dart';
 import 'transcription.dart';
 import '../../l10n/generated/strings.dart';
 
@@ -17,9 +18,11 @@ class Dictation extends StatefulWidget {
     required this.submit,
     required this.busy,
     required this.server,
+    required this.directory,
     required this.locked,
   });
   final Transcriber? server;
+  final Directory? directory;
   final bool locked;
   final TextEditingController text;
   final VoidCallback submit;
@@ -35,15 +38,85 @@ class _DictationState extends State<Dictation> {
   bool sending = false;
   late final AppLifecycleListener lifecycle;
 
-  Future<void> toggleCloud({bool discard = false}) async {
-    if (starting || sending) return;
+  late final Outbox? queue = widget.directory == null
+      ? null
+      : Outbox(widget.directory!);
+  List<File> pending = [];
+  Future<void> refresh() async {
+    try {
+      final files = await queue?.read() ?? <File>[];
+      if (mounted) setState(() => pending = files);
+    } on FileSystemException {
+      if (mounted) notify(Strings.of(context)!.error);
+    }
+  }
+
+  void notify(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> removePending() async {
+    final s = Strings.of(context)!;
+    final file = pending.first;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.removeConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(s.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(s.remove),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      await file.delete();
+    } on FileSystemException {
+      if (mounted) notify(s.error);
+    }
+    await refresh();
+  }
+
+  Future<void> upload(File file) async {
+    final s = Strings.of(context)!;
+    setState(() => sending = true);
+    try {
+      await queue!.send(file, server!, (words) {
+        if (!mounted) return false;
+        final prefix = widget.text.text.trim();
+        widget.text.text = [if (prefix.isNotEmpty) prefix, words].join(' ');
+        return true;
+      });
+    } catch (error) {
+      if (mounted) {
+        notify(
+          error is VoiceQuota
+              ? s.quota
+              : error is VoiceUnauthorized
+              ? s.invalidToken
+              : s.queued,
+        );
+      }
+    } finally {
+      await refresh();
+      if (mounted) {
+        sending = false;
+        setActive(false);
+      }
+    }
+  }
+
+  Future<void> toggleCloud({bool discard = false, bool pause = false}) async {
+    if (starting || sending || queue == null) return;
     final s = Strings.of(context)!;
     final current = clip;
     starting = true;
     try {
       if (current == null) {
-        final next = clip = CloudClip();
-        before = widget.text.text.trim();
+        final next = clip = CloudClip(queue!);
         setActive(true);
         await next.start();
         if (!mounted) return;
@@ -55,18 +128,16 @@ class _DictationState extends State<Dictation> {
       }
       limit?.cancel();
       if (!discard) {
-        setState(() => sending = true);
-        final words = await current.finish(server!);
-        if (mounted) {
-          widget.text.text = [if (before.isNotEmpty) before, words].join(' ');
+        final file = await current.finish();
+        if (!mounted) return;
+        if (pause) {
+          await refresh();
+        } else {
+          await upload(file);
         }
       }
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error is VoiceQuota ? s.quota : s.voiceError)),
-        );
-      }
+      if (mounted) notify(error is MicrophoneDenied ? s.mic : s.voiceError);
     } finally {
       if (current != null || limit == null) {
         final done = clip;
@@ -75,10 +146,10 @@ class _DictationState extends State<Dictation> {
         limit = null;
         try {
           await done?.close();
-        } finally {
-          sending = false;
-          setActive(false);
+        } catch (_) {
+          if (mounted) notify(s.error);
         }
+        setActive(false);
       }
       starting = false;
     }
@@ -92,9 +163,10 @@ class _DictationState extends State<Dictation> {
   @override
   void initState() {
     super.initState();
+    if (queue != null) unawaited(refresh());
     lifecycle = AppLifecycleListener(
       onPause: () {
-        if (clip != null && !sending) unawaited(toggleCloud(discard: true));
+        if (clip != null && !sending) unawaited(toggleCloud(pause: true));
       },
     );
     if (Platform.isAndroid) {
@@ -257,6 +329,27 @@ class _DictationState extends State<Dictation> {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (!active && pending.isNotEmpty)
+                Card(
+                  child: ListTile(
+                    title: Text('${s.outbox} (${pending.length})'),
+                    subtitle: TextButton.icon(
+                      icon: const Icon(Icons.sync),
+                      label: Text(server == null ? s.cloud : s.retryVoice),
+                      onPressed: server == null || widget.locked
+                          ? null
+                          : () {
+                              setActive(true);
+                              unawaited(upload(pending.first));
+                            },
+                    ),
+                    trailing: IconButton(
+                      tooltip: s.remove,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: widget.locked ? null : removePending,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 24),
               TextField(
                 controller: widget.text,

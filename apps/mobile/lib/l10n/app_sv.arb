@@ -4,7 +4,7 @@
   "voiceSend": "Stoppa och skicka",
   "transcribing": "Transkriberar…",
   "quota": "Användningsgränsen är nådd. Försök senare.",
-  "voiceError": "Kunde inte transkribera. Kontrollera mikrofonåtkomst, anslutning och sessionstoken.",
+  "voiceError": "Inspelningen misslyckades. Kontrollera mikrofonåtkomst och lagring.",
   "language": "Språk",
   "device": "Enhetens språk",
   "prompt": "Vad tänker du på?",
@@ -60,5 +60,8 @@
   "retry": "Klart. Tryck på pilen igen.",
   "manualEntry": "Spara manuellt",
   "invalidToken": "Fel sessionstoken. Kontrollera LIFEHUB_TOKEN.",
-  "connectionError": "Kunde inte uppdatera anslutningen. Kontrollera nätverket och försök igen."
+  "connectionError": "Kunde inte uppdatera anslutningen. Kontrollera nätverket och försök igen.",
+  "queued": "Ljudet sparades på enheten. Försök igen när du är ansluten.",
+  "outbox": "Väntande inspelningar",
+  "retryVoice": "Skicka äldsta inspelningen"
 }

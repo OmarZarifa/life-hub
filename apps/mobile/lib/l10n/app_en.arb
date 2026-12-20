@@ -4,7 +4,7 @@
   "voiceSend": "Stop and send",
   "transcribing": "Transcribing…",
   "quota": "Usage limit reached. Try later.",
-  "voiceError": "Could not transcribe. Check microphone access, connection and session token.",
+  "voiceError": "Recording failed. Check microphone access and storage.",
   "language": "Language",
   "device": "Device language",
   "prompt": "What’s on your mind?",
@@ -60,5 +60,8 @@
   "retry": "Ready. Tap the arrow again.",
   "manualEntry": "Save manually",
   "invalidToken": "Session token rejected. Check LIFEHUB_TOKEN.",
-  "connectionError": "Could not update the secure connection. Check your network and try again."
+  "connectionError": "Could not update the secure connection. Check your network and try again.",
+  "queued": "Audio saved on this device. Retry when connected.",
+  "outbox": "Pending recordings",
+  "retryVoice": "Send oldest recording"
 }

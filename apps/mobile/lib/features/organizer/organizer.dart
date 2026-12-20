@@ -341,6 +341,7 @@ class _OrganizerState extends State<Organizer> {
               index: tab,
               children: [
                 Dictation(
+                  directory: widget.journal?.directory,
                   server: session?.voice,
                   locked: waiting || !loaded,
                   text: text,
