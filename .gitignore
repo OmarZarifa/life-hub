@@ -5,3 +5,7 @@
 *.keystore
 *.p8
 *.p12
+
+.wrangler/
+.dev.vars
+.dev.vars.*

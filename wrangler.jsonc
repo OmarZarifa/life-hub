@@ -1,0 +1,11 @@
+{
+  "name": "lifehub-voice",
+  "main": "apps/api/voice.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "build": {
+    "command": "node --test apps/api/assistant.test.ts"
+  }
+}
