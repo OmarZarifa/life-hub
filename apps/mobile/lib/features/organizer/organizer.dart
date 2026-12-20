@@ -105,6 +105,16 @@ class _OrganizerState extends State<Organizer> {
   bool listening = false;
   bool writing = false;
   bool loaded = false;
+  bool needsAlerts = false;
+  Future<void> restoreAlerts(List<Entry> data, {bool request = false}) async {
+    var ok = false;
+    try {
+      ok = await reminders.restore(data, request: request);
+    } catch (_) {
+      // Keep local entries usable even if Android or iOS rejects scheduling.
+    }
+    if (mounted) setState(() => needsAlerts = !ok);
+  }
 
   @override
   void initState() {
@@ -122,6 +132,7 @@ class _OrganizerState extends State<Organizer> {
         }
       }
       final data = await widget.journal?.read() ?? <Entry>[];
+      if (mounted && widget.journal != null) await restoreAlerts(data);
       if (mounted) {
         setState(() {
           entries = data;
@@ -163,9 +174,15 @@ class _OrganizerState extends State<Organizer> {
         if (item.reminderAt == null && !timed.contains(item.id)) continue;
         try {
           final success = await reminders.sync(item, deleted: delete);
-          if (!success && mounted) message(s.noAlert);
+          if (!success && mounted) {
+            setState(() => needsAlerts = true);
+            message(s.noAlert);
+          }
         } catch (_) {
-          if (mounted) message(s.noAlert);
+          if (mounted) {
+            setState(() => needsAlerts = true);
+            message(s.noAlert);
+          }
         }
       }
     } catch (_) {
@@ -324,6 +341,21 @@ class _OrganizerState extends State<Organizer> {
             ],
           ),
           if (waiting) const LinearProgressIndicator(),
+          if (needsAlerts)
+            TextButton.icon(
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: Text(s.restoreAlerts),
+              onPressed: writing || listening || waiting
+                  ? null
+                  : () async {
+                      setState(() => writing = true);
+                      await restoreAlerts(entries, request: true);
+                      if (mounted) {
+                        setState(() => writing = false);
+                        message(needsAlerts ? s.noAlert : s.alertsReady);
+                      }
+                    },
+            ),
           if (tab == 0 && !listening)
             TextButton(
               onPressed: waiting

@@ -63,5 +63,7 @@
   "connectionError": "Could not update the secure connection. Check your network and try again.",
   "queued": "Audio saved on this device. Retry when connected.",
   "outbox": "Pending recordings",
-  "retryVoice": "Send oldest recording"
+  "retryVoice": "Send oldest recording",
+  "restoreAlerts": "Enable pending reminders",
+  "alertsReady": "Reminders scheduled"
 }

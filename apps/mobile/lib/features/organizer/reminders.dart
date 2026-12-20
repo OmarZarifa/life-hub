@@ -6,7 +6,7 @@ import 'entry.dart';
 class Reminders {
   final plugin = FlutterLocalNotificationsPlugin();
   bool ready = false;
-  Future<bool> sync(Entry item, {bool deleted = false}) async {
+  Future<void> _initialize() async {
     if (!ready) {
       await plugin.initialize(
         settings: const InitializationSettings(
@@ -20,11 +20,37 @@ class Reminders {
       );
       ready = true;
     }
-    await plugin.cancel(id: item.id);
-    final due = item.reminderAt;
-    if (deleted || item.done || due == null || !due.isAfter(DateTime.now())) {
-      return true;
+  }
+
+  static List<Entry> missing(
+    Iterable<Entry> entries,
+    Set<int> scheduled,
+    DateTime now,
+  ) {
+    return entries
+        .where(
+          (e) =>
+              !scheduled.contains(e.id) &&
+              (e.reminderAt?.isAfter(now) ?? false),
+        )
+        .toList();
+  }
+
+  Future<bool> restore(List<Entry> entries, {bool request = false}) async {
+    final now = DateTime.now();
+    if (missing(entries, {}, now).isEmpty) return true;
+    await _initialize();
+    if (!await _allowed(request)) return false;
+    final scheduled = (await plugin.pendingNotificationRequests())
+        .map((n) => n.id)
+        .toSet();
+    for (final item in missing(entries, scheduled, now)) {
+      await _schedule(item, item.reminderAt!);
     }
+    return true;
+  }
+
+  Future<bool> _allowed(bool request) async {
     final android = plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -33,14 +59,33 @@ class Reminders {
         .resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin
         >();
-    if (android != null &&
-        await android.requestNotificationsPermission() != true) {
-      return false;
+    if (android != null) {
+      return (request
+              ? await android.requestNotificationsPermission()
+              : await android.areNotificationsEnabled()) ==
+          true;
     }
-    if (ios != null &&
-        await ios.requestPermissions(alert: true, sound: true) != true) {
-      return false;
+    if (ios != null) {
+      return request
+          ? await ios.requestPermissions(alert: true, sound: true) == true
+          : (await ios.checkPermissions())?.isEnabled == true;
     }
+    return false;
+  }
+
+  Future<bool> sync(Entry item, {bool deleted = false}) async {
+    await _initialize();
+    await plugin.cancel(id: item.id);
+    final due = item.reminderAt;
+    if (deleted || item.done || due == null || !due.isAfter(DateTime.now())) {
+      return true;
+    }
+    if (!await _allowed(true)) return false;
+    await _schedule(item, due);
+    return true;
+  }
+
+  Future<void> _schedule(Entry item, DateTime due) async {
     await plugin.zonedSchedule(
       id: item.id,
       scheduledDate: tz.TZDateTime.from(due, tz.UTC),
@@ -56,6 +101,5 @@ class Reminders {
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
-    return true;
   }
 }

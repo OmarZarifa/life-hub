@@ -63,5 +63,7 @@
   "connectionError": "Kunde inte uppdatera anslutningen. Kontrollera nätverket och försök igen.",
   "queued": "Ljudet sparades på enheten. Försök igen när du är ansluten.",
   "outbox": "Väntande inspelningar",
-  "retryVoice": "Skicka äldsta inspelningen"
+  "retryVoice": "Skicka äldsta inspelningen",
+  "restoreAlerts": "Aktivera väntande påminnelser",
+  "alertsReady": "Påminnelser schemalagda"
 }
