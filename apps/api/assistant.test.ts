@@ -38,7 +38,7 @@ test("keeps the calendar day without making up a midnight reminder", async () =>
   assert.deepEqual(await respond(input, "fake", mock({ items })), { items });
 });
 
-import { transcribe } from "./voice.mjs";
+import { handle } from "./voice.mjs";
 const voiceEnv = { LIFEHUB_TOKEN: "a".repeat(36), GROQ_API_KEY: "test-key" };
 function recording(token = voiceEnv.LIFEHUB_TOKEN, size = 12) {
   return new Request("https://example.org/transcribe", {
@@ -52,7 +52,7 @@ function recording(token = voiceEnv.LIFEHUB_TOKEN, size = 12) {
   });
 }
 test("voice preserves original language and keeps the session token private", async () => {
-  const result = await transcribe(recording(), voiceEnv, async (url, init) => {
+  const result = await handle(recording(), voiceEnv, async (url, init) => {
     assert.ok(url.endsWith("/transcriptions"));
     assert.equal(init.headers.Authorization, "Bearer test-key");
     assert.equal(init.body.has("language"), false);
@@ -64,12 +64,12 @@ test("voice preserves original language and keeps the session token private", as
 test("reject unauthorized or oversized recordings before processing", async () => {
   let calls = 0;
   const send = async () => { calls++; };
-  assert.equal((await transcribe(recording("bad"), voiceEnv, send)).status, 401);
-  assert.equal((await transcribe(recording(undefined, 2000001), voiceEnv, send)).status, 413);
+  assert.equal((await handle(recording("bad"), voiceEnv, send)).status, 401);
+  assert.equal((await handle(recording(undefined, 2000001), voiceEnv, send)).status, 413);
   assert.equal(calls, 0);
 });
 test("quota errors do not leak upstream details", async () => {
-  const result = await transcribe(recording(), voiceEnv, async () => new Response("private", {status:429}));
+  const result = await handle(recording(), voiceEnv, async () => new Response("private", {status:429}));
   assert.equal(result.status, 429);
   assert.deepEqual(await result.json(), {});
 });
@@ -77,7 +77,7 @@ test("quota errors do not leak upstream details", async () => {
 test("Workers uses manual redirect handling and rejects provider redirects", async () => {
   let calls = 0;
   let redirectMode;
-  const result = await transcribe(recording(), voiceEnv, async (_, init) => {
+  const result = await handle(recording(), voiceEnv, async (_, init) => {
     calls++;
     redirectMode = init.redirect;
     return Response.redirect("https://example.invalid/", 307);
@@ -86,4 +86,76 @@ test("Workers uses manual redirect handling and rejects provider redirects", asy
   assert.equal(calls, 1);
   assert.equal(result.status, 502);
   assert.deepEqual(await result.json(), {});
+});
+
+function note(body = {}, token = voiceEnv.LIFEHUB_TOKEN) {
+  const data = JSON.stringify({
+    mode: "extract", now: "2026-12-31T23:59:01.123456",
+    text: "بكرا عندي موعد عند الدكتور ولازم أدق للمدرسة اسأل شو لازم جيب وبعدها اشتري كيلو طحين",
+    ...body,
+  });
+  return new Request("https://example.org/assistant", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": String(Buffer.byteLength(data)),
+    },
+    body: data,
+  });
+}
+function completion(value) {
+  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(value) } }] });
+}
+test("assistant sends local calendar context without records for extraction", async () => {
+  const expected = { items: [
+    { kind: "event", title: "موعد عند الدكتور", due: "2027-01-01" },
+    { kind: "task", title: "الاتصال بالمدرسة للسؤال عما يجب إحضاره", due: null },
+    { kind: "shopping", title: "كيلو طحين", due: null },
+  ] };
+  const response = await handle(note({ records: ["private"] }), voiceEnv, async (url, init) => {
+    assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(init.redirect, "manual");
+    assert.equal(init.headers.Authorization, "Bearer test-key");
+    const body = JSON.parse(init.body);
+    assert.equal(body.response_format.json_schema.strict, true);
+    const input = JSON.parse(body.messages[1].content);
+    assert.equal(input.tomorrow, "2027-01-01");
+    assert.equal(input.records, undefined);
+    return completion(expected);
+  });
+  assert.deepEqual(await response.json(), expected);
+});
+test("reject unauthorized, malformed and oversized assistant requests without forwarding", async () => {
+  let calls = 0;
+  const send = async () => { calls++; };
+  assert.equal((await handle(note({}, "bad"), voiceEnv, send)).status, 401);
+  for (const body of [{ now: "2026-02-31T01:02:03" }, { mode: "other" }, { text: "" }, { mode:"ask", records:Array(13).fill({}) }]) {
+    assert.equal((await handle(note(body), voiceEnv, send)).status, 400);
+  }
+  assert.equal((await handle(note({text:"x".repeat(33000)}),voiceEnv,send)).status,413);
+  assert.equal(calls, 0);
+});
+test("preserves Swedish text and explicit time, strips unsafe fields and invalid dates", async () => {
+  const items = [
+    { title:"Ring skolan", kind:"task", due:"2027-01-01T09:30" },
+    { title:"Mjöl", kind:"shopping", due:"2027-02-29", done:true },
+  ];
+  const response = await handle(note({text:"Ring skolan imorgon 09:30 och köp mjöl"}),voiceEnv,async()=> completion({items}));
+  assert.deepEqual(await response.json(),{items:[items[0],{title:"Mjöl",kind:"shopping",due:null}]});
+});
+test("ask sends only supplied records and returns only answer", async () => {
+  const records = [{title:"Flour"}];
+  const response = await handle(note({mode:"ask", text:"What should I buy?",records}),voiceEnv,async(_,init)=>{
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).messages[1].content).records, records);
+    return completion({answer:"Flour", private:true});
+  });
+  assert.deepEqual(await response.json(),{answer:"Flour"});
+});
+test("assistant handles invalid model output and quota without exposing content", async () => {
+  for (const [result, status] of [[completion({items:[]}),502],[new Response("private",{status:429}),429]]) {
+    const response = await handle(note(),voiceEnv,async()=>result);
+    assert.equal(response.status,status);
+    assert.deepEqual(await response.json(),{});
+  }
 });
