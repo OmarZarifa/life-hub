@@ -152,7 +152,7 @@ class _OrganizerState extends State<Organizer> {
       ...entries.where((e) => !ids.contains(e.id)),
     ];
     try {
-      await widget.journal?.write(next);
+      await widget.journal?.apply(changes, delete: delete);
       if (!mounted) return;
       final timed = entries
           .where((e) => ids.contains(e.id) && e.reminderAt != null)

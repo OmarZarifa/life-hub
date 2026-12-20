@@ -10,6 +10,10 @@ class Entry {
     int? id,
   }) : id = id ?? _nextId();
   static int _counter = DateTime.now().millisecondsSinceEpoch % 2000000000;
+  static void reserve(int id) {
+    if (id > _counter) _counter = id;
+  }
+
   static int _nextId() => ++_counter;
   final int id;
   final String title;
