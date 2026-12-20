@@ -29,20 +29,21 @@ function reply(status, body = {}) {
     status,
     headers: {
       "Cache-Control": "no-store",
-      "X-LifeHub-Version": "6.1",
+      "X-LifeHub-Version": "6.2",
     },
   });
 }
 
 async function handle(request, env, send = fetch) {
   const path = new URL(request.url).pathname;
-  if (request.method !== "POST" || !["/transcribe", "/assistant"].includes(path))
+  if (request.method !== "POST" || !["/transcribe", "/assistant", "/session"].includes(path))
     return reply(404);
   const provider = env.VOICE_PROVIDER ?? "groq";
   if (!Object.hasOwn(providers, provider) || !env.GROQ_API_KEY ||
       !env.LIFEHUB_TOKEN || env.LIFEHUB_TOKEN.length < 32) return reply(503);
   if (request.headers.get("Authorization") !== "Bearer " + env.LIFEHUB_TOKEN)
     return reply(401);
+  if (path === "/session") return reply(200, { connected: true });
   if (path === "/assistant") return assistant(request, env, send);
   if (request.headers.get("Content-Type") !== "audio/mp4") return reply(415);
   const length = Number(request.headers.get("Content-Length"));
