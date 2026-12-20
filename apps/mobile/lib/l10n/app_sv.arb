@@ -1,4 +1,10 @@
 {
+  "voiceCloud": "Molndiktering",
+  "voicePrivacy": "När du stoppar skickas ljudet via din server till Groq för transkribering på originalspråket. Stoppas och skickas automatiskt efter två minuter. Använd bara en sessionstoken, aldrig en API-nyckel. Anslutningen gäller för den här sessionen.",
+  "voiceSend": "Stoppa och skicka",
+  "transcribing": "Transkriberar…",
+  "quota": "Användningsgränsen är nådd. Försök senare.",
+  "voiceError": "Kunde inte transkribera. Kontrollera mikrofonåtkomst, anslutning och sessionstoken.",
   "language": "Språk",
   "device": "Enhetens språk",
   "prompt": "Vad tänker du på?",

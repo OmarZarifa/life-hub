@@ -1,4 +1,10 @@
 {
+  "voiceCloud": "Cloud dictation",
+  "voicePrivacy": "Stopping sends audio via your server to Groq for transcription in the original language. Automatically stops and sends after two minutes. Use a session token only, never an API key. Connection lasts for this session.",
+  "voiceSend": "Stop and send",
+  "transcribing": "Transcribing…",
+  "quota": "Usage limit reached. Try later.",
+  "voiceError": "Could not transcribe. Check microphone access, connection and session token.",
   "language": "Language",
   "device": "Device language",
   "prompt": "What’s on your mind?",

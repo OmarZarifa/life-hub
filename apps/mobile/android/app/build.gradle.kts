@@ -31,7 +31,7 @@ android {
     }
 
     buildTypes {
-        debug { applicationIdSuffix = ".preview02" }
+        debug { applicationIdSuffix = ".preview03" }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
