@@ -99,9 +99,13 @@ Keep titles short. Return a note when no action is requested.`,
   ask: {
     schema: objectSchema({
       lastOccurrenceRecordNumbers: { type: "array", items: { type: "integer" } },
+      scheduleRecordNumbers: { type: "array", items: { type: "integer" } },
+      language: { type: "string", enum: ["ar", "en", "sv", "other"] },
       answer: { type: "string" },
     }),
     prompt: `Answer briefly in the question language using only the supplied records.
+Set language to the language of the question.
+For questions listing appointments or asking when an event or task is scheduled, return all matching dated event/task numbers in scheduleRecordNumbers. Respect date filters and omit completed or past entries for upcoming requests. The server renders dates and weekdays. Otherwise return an empty array. Never guess a weekday in free text.
 For a question asking when an activity last happened, put the record numbers of ALL relevant notes explicitly describing that past action in lastOccurrenceRecordNumbers. Otherwise return an empty array.
 Notes do not have a completion checkbox. A past-tense note is evidence of an occurrence. Its noteDate is the date it happened, including today.
 For example a note saying I replaced a filter today answers when I last replaced it, even if a future replacement task exists.
@@ -169,10 +173,35 @@ function lastOccurrence(numbers, data) {
   return latest ? latest.noteDate + " — " + latest.title : null;
 }
 
+// Keep the phone's wall-clock components. The Worker can run in any time zone.
+function scheduleAnswer(result, records) {
+  const numbers = result?.scheduleRecordNumbers;
+  if (!Array.isArray(numbers) || !numbers.length) return null;
+  const locale = { ar: "ar-EG", en: "en-GB", sv: "sv-SE" }[result.language];
+  if (!locale) return null;
+  const formatter = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC", calendar: "gregory", numberingSystem: "latn",
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+  const lines = [];
+  for (const row of records) {
+    if (!numbers.includes(row.number) || !["event", "task"].includes(row.kind)) continue;
+    if (typeof row.due !== "string") continue;
+    const value = row.due.slice(0, row.dateOnly ? 10 : 16);
+    if (!validDate(value)) continue;
+    const date = formatter.format(new Date(value.slice(0, 10) + "T00:00Z"));
+    const time = value.length === 16 ? " · " + value.slice(11) : "";
+    lines.push({ value, label: row.title + " — " + date + time });
+  }
+  return lines.sort((a, b) => a.value.localeCompare(b.value)).map(line => line.label).join("\n") || null;
+}
+
 function suggestions(mode, result, data) {
   if (mode === "ask") {
     const dated = lastOccurrence(result?.lastOccurrenceRecordNumbers, data);
     if (dated) return { answer: dated };
+    const schedule = scheduleAnswer(result, data.records);
+    if (schedule) return { answer: schedule };
     if (typeof result?.answer !== "string" || !result.answer.trim()) throw new Error();
     return { answer: result.answer.trim() };
   }

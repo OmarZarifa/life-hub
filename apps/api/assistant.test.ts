@@ -210,3 +210,29 @@ test("do not use a task deadline as a historical date", async () => {
     async()=>completion({lastOccurrenceRecordNumbers:[1],answer:"No recorded service date."}));
   assert.deepEqual(await response.json(),{answer:"No recorded service date."});
 });
+
+test("schedule answers derive weekday and local time from the saved appointment", async () => {
+  const records = [{title:"موعد في السفارة", kind:"event", due:"2026-12-24T09:00:00.000",dateOnly:false}];
+  const response = await handle(note({mode:"ask",text:"هل عندي مواعيد ومتى؟",records}),voiceEnv,
+    async()=>completion({language:"ar",scheduleRecordNumbers:[1],answer:"السبت"}));
+  const {answer} = await response.json();
+  assert.match(answer,/الخميس.*24.*ديسمبر.*2026.*09:00/);
+  assert.doesNotMatch(answer,/السبت/);
+});
+
+test("calendar rendering sorts and deduplicates, without inventing time for day-only entries", async () => {
+  const records = [
+    {title:"B",kind:"task",due:"2027-01-01",dateOnly:true},
+    {title:"A",kind:"event",due:"2026-12-24T00:05:00.000"},
+    {title:"Invalid",kind:"event",due:"2026-02-31"},
+  ];
+  for (const [language,weekday] of [["sv","torsdag"],["en","Thursday"]]) {
+    const response = await handle(note({mode:"ask",records}),voiceEnv,
+      async()=>completion({language,scheduleRecordNumbers:[1,1,2,3,99],answer:"wrong"}));
+    const lines = (await response.json()).answer.split("\n");
+    assert.equal(lines.length,2);
+    assert.ok(lines[0].includes(weekday));
+    assert.match(lines[0],/00:05/);
+    assert.doesNotMatch(lines[1],/:/);
+  }
+});
