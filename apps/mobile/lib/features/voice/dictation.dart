@@ -16,7 +16,11 @@ class Dictation extends StatefulWidget {
     required this.text,
     required this.submit,
     required this.busy,
+    required this.server,
+    required this.locked,
   });
+  final Transcriber? server;
+  final bool locked;
   final TextEditingController text;
   final VoidCallback submit;
   final ValueChanged<bool> busy;
@@ -25,7 +29,7 @@ class Dictation extends StatefulWidget {
 }
 
 class _DictationState extends State<Dictation> {
-  Transcriber? server;
+  Transcriber? get server => widget.server;
   CloudClip? clip;
   Timer? limit;
   bool sending = false;
@@ -231,7 +235,7 @@ class _DictationState extends State<Dictation> {
                         ? (server == null ? s.stopSpeech : s.voiceSend)
                         : s.listen,
                     iconSize: 48,
-                    onPressed: sending
+                    onPressed: sending || widget.locked
                         ? null
                         : server == null
                         ? start
@@ -241,21 +245,6 @@ class _DictationState extends State<Dictation> {
                 ),
               ),
               const SizedBox(height: 10),
-              if (!active)
-                TextButton.icon(
-                  icon: Icon(
-                    server == null
-                        ? Icons.cloud_off_outlined
-                        : Icons.cloud_done,
-                  ),
-                  label: Text(server == null ? s.voiceCloud : s.disconnect),
-                  onPressed: () async {
-                    final next = server == null
-                        ? await connectVoice(context)
-                        : null;
-                    if (mounted) setState(() => server = next);
-                  },
-                ),
               if (active && server != null && !sending) ...[
                 Text(s.voiceSend),
                 TextButton(
@@ -284,7 +273,7 @@ class _DictationState extends State<Dictation> {
                   suffixIcon: IconButton(
                     tooltip: s.review,
                     icon: const Icon(Icons.arrow_forward_rounded),
-                    onPressed: active ? null : widget.submit,
+                    onPressed: active || widget.locked ? null : widget.submit,
                   ),
                 ),
               ),

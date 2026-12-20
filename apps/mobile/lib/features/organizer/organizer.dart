@@ -1,4 +1,4 @@
-import '../assistant/gateway.dart';
+import '../assistant/session.dart';
 import '../assistant/panel.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +23,29 @@ class Organizer extends StatefulWidget {
 }
 
 class _OrganizerState extends State<Organizer> {
-  Gateway? gateway;
+  Session? session;
+  Future<void> changeConnection() async {
+    final s = Strings.of(context)!;
+    final token = session == null ? await connect(context) : null;
+    if (!mounted || (session == null && token == null)) return;
+    setState(() => waiting = true);
+    try {
+      if (token == null) {
+        await Session.disconnect();
+        if (mounted) setState(() => session = null);
+      } else {
+        final next = await Session.connect(token);
+        if (mounted) setState(() => session = next);
+      }
+    } on InvalidSession {
+      if (mounted) message(s.invalidToken);
+    } catch (_) {
+      if (mounted) message(s.connectionError);
+    } finally {
+      if (mounted) setState(() => waiting = false);
+    }
+  }
+
   bool waiting = false;
   Future<void> submit() async {
     final prompt = text.text.trim();
@@ -31,7 +53,8 @@ class _OrganizerState extends State<Organizer> {
     setState(() => waiting = true);
     final s = Strings.of(context)!;
     try {
-      final items = await (gateway?.extract(prompt) ?? Nano.extract(prompt));
+      final items =
+          await (session?.assistant.extract(prompt) ?? Nano.extract(prompt));
       if (mounted && text.text.trim() == prompt) {
         await review(items, fresh: true);
       }
@@ -91,6 +114,13 @@ class _OrganizerState extends State<Organizer> {
 
   Future<void> load() async {
     try {
+      if (widget.journal != null) {
+        try {
+          session = await Session.restore();
+        } catch (_) {
+          if (mounted) message(Strings.of(context)!.connectionError);
+        }
+      }
       final data = await widget.journal?.read() ?? <Entry>[];
       if (mounted) {
         setState(() {
@@ -270,23 +300,26 @@ class _OrganizerState extends State<Organizer> {
                     : () => Navigator.push<void>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => AssistantPanel(entries, gateway),
+                          builder: (_) =>
+                              AssistantPanel(entries, session?.assistant),
                         ),
                       ),
               ),
-              IconButton(
-                tooltip: gateway == null ? s.cloud : s.disconnect,
-                icon: Icon(
-                  gateway == null ? Icons.cloud_off_outlined : Icons.cloud_done,
+              Flexible(
+                child: TextButton.icon(
+                  label: Text(
+                    session == null ? s.cloud : s.disconnect,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  icon: Icon(
+                    session == null
+                        ? Icons.cloud_off_outlined
+                        : Icons.cloud_done,
+                  ),
+                  onPressed: listening || waiting || !loaded
+                      ? null
+                      : changeConnection,
                 ),
-                onPressed: listening || waiting
-                    ? null
-                    : () async {
-                        final next = gateway == null
-                            ? await connect(context)
-                            : null;
-                        if (mounted) setState(() => gateway = next);
-                      },
               ),
             ],
           ),
@@ -308,6 +341,8 @@ class _OrganizerState extends State<Organizer> {
               index: tab,
               children: [
                 Dictation(
+                  server: session?.voice,
+                  locked: waiting || !loaded,
                   text: text,
                   busy: (v) => setState(() => listening = v),
                   submit: submit,

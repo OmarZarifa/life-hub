@@ -1,6 +1,6 @@
 {
   "voiceCloud": "Cloud dictation",
-  "voicePrivacy": "Stopping sends audio via your server to Groq for transcription in the original language. Automatically stops and sends after two minutes. Use a session token only, never an API key. Connection lasts for this session.",
+  "voicePrivacy": "Groq · Stop to send, or send automatically after 2 minutes.",
   "voiceSend": "Stop and send",
   "transcribing": "Transcribing…",
   "quota": "Usage limit reached. Try later.",
@@ -44,8 +44,8 @@
   "spoken": "Spoken language",
   "typeHint": "Type a thought…",
   "assistant": "Ask LifeHub",
-  "cloud": "Connect AI",
-  "privacy": "Optional. Your text and up to 12 matching entries will go to this server and OpenAI. Use a trusted HTTPS server and its session token, never an API key.",
+  "cloud": "Connect",
+  "privacy": "Voice, text and up to 12 matching entries for questions go via Cloudflare to Groq. Your session token stays in secure storage until you disconnect. Never enter an API key.",
   "token": "Session token",
   "disconnect": "Disconnect",
   "fallback": "AI unavailable. Showing local results.",
@@ -58,5 +58,7 @@
   "nanoDownload": "Download the on-device model? It can be large. Wi-Fi recommended.",
   "download": "Download",
   "retry": "Ready. Tap the arrow again.",
-  "manualEntry": "Save manually"
+  "manualEntry": "Save manually",
+  "invalidToken": "Session token rejected. Check LIFEHUB_TOKEN.",
+  "connectionError": "Could not update the secure connection. Check your network and try again."
 }

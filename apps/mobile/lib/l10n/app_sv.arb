@@ -1,6 +1,6 @@
 {
   "voiceCloud": "Molndiktering",
-  "voicePrivacy": "När du stoppar skickas ljudet via din server till Groq för transkribering på originalspråket. Stoppas och skickas automatiskt efter två minuter. Använd bara en sessionstoken, aldrig en API-nyckel. Anslutningen gäller för den här sessionen.",
+  "voicePrivacy": "Groq · Stoppa för att skicka. Skickas automatiskt efter två minuter.",
   "voiceSend": "Stoppa och skicka",
   "transcribing": "Transkriberar…",
   "quota": "Användningsgränsen är nådd. Försök senare.",
@@ -44,8 +44,8 @@
   "spoken": "Dikteringsspråk",
   "typeHint": "Skriv en tanke…",
   "assistant": "Fråga LifeHub",
-  "cloud": "Anslut AI",
-  "privacy": "Valfritt. Texten och upp till 12 träffar skickas till servern och OpenAI. Använd en betrodd HTTPS-server och sessionstoken, aldrig en API-nyckel.",
+  "cloud": "Anslut",
+  "privacy": "Ljud, text och upp till 12 matchande poster vid frågor skickas via Cloudflare till Groq. Din sessionstoken lagras säkert tills du kopplar från. Ange aldrig en API-nyckel.",
   "token": "Sessionstoken",
   "disconnect": "Koppla från",
   "fallback": "AI är inte tillgänglig. Visar lokala resultat.",
@@ -58,5 +58,7 @@
   "nanoDownload": "Vill du hämta modellen? Använd helst wifi.",
   "download": "Hämta",
   "retry": "Klart. Tryck på pilen igen.",
-  "manualEntry": "Spara manuellt"
+  "manualEntry": "Spara manuellt",
+  "invalidToken": "Fel sessionstoken. Kontrollera LIFEHUB_TOKEN.",
+  "connectionError": "Kunde inte uppdatera anslutningen. Kontrollera nätverket och försök igen."
 }

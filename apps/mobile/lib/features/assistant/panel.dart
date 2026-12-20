@@ -6,64 +6,47 @@ import '../../l10n/generated/strings.dart';
 import '../organizer/entry.dart';
 import '../organizer/review.dart';
 import 'gateway.dart';
+import 'session.dart';
 import 'memory.dart';
 
-Future<Gateway?> connect(BuildContext context) async {
+Future<String?> connect(BuildContext context) async {
   final s = Strings.of(context)!;
-  String url = '', token = '';
-  return showDialog<Gateway>(
+  String token = '';
+  return showDialog<String>(
     context: context,
     builder: (c) => StatefulBuilder(
-      builder: (c, update) {
-        final uri = Uri.tryParse(url);
-        final valid =
-            uri != null &&
-            uri.scheme == 'https' &&
-            uri.host.isNotEmpty &&
-            uri.userInfo.isEmpty &&
-            uri.path == '/assistant' &&
-            !uri.hasQuery &&
-            !uri.hasFragment &&
-            token.length >= 32 &&
-            !token.startsWith('sk-');
-        return AlertDialog(
-          title: Text(s.cloud),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(s.privacy),
-                TextField(
-                  autocorrect: false,
-                  decoration: const InputDecoration(
-                    hintText: 'https://…/assistant',
-                  ),
-                  onChanged: (v) => update(() => url = v.trim()),
-                ),
-                TextField(
-                  obscureText: true,
-                  enableSuggestions: false,
-                  autocorrect: false,
-                  decoration: InputDecoration(labelText: s.token),
-                  onChanged: (v) => update(() => token = v.trim()),
-                ),
-              ],
-            ),
+      builder: (c, update) => AlertDialog(
+        title: Text(s.cloud),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(s.privacy),
+              const SizedBox(height: 12),
+              Text(
+                Uri.parse(Session.host).host,
+                style: Theme.of(c).textTheme.bodySmall,
+              ),
+              TextField(
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: InputDecoration(labelText: s.token),
+                onChanged: (v) => update(() => token = v.trim()),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: Text(s.cancel),
-            ),
-            FilledButton(
-              onPressed: valid
-                  ? () => Navigator.pop(c, Gateway(uri, token))
-                  : null,
-              child: Text(s.cloud),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(s.cancel)),
+          FilledButton(
+            onPressed: Session.accepts(token)
+                ? () => Navigator.pop(c, token)
+                : null,
+            child: Text(s.cloud),
+          ),
+        ],
+      ),
     ),
   );
 }
