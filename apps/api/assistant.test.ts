@@ -73,3 +73,17 @@ test("quota errors do not leak upstream details", async () => {
   assert.equal(result.status, 429);
   assert.deepEqual(await result.json(), {});
 });
+
+test("Workers uses manual redirect handling and rejects provider redirects", async () => {
+  let calls = 0;
+  let redirectMode;
+  const result = await transcribe(recording(), voiceEnv, async (_, init) => {
+    calls++;
+    redirectMode = init.redirect;
+    return Response.redirect("https://example.invalid/", 307);
+  });
+  assert.equal(redirectMode, "manual");
+  assert.equal(calls, 1);
+  assert.equal(result.status, 502);
+  assert.deepEqual(await result.json(), {});
+});

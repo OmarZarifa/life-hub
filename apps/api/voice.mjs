@@ -7,13 +7,17 @@ const providers = {
     // Omit language and use transcription, never translation.
     const response = await send("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
-      redirect: "error",
+      // Workers supports manual without a compatibility flag. Reject all 3xx below.
+      redirect: "manual",
       headers: { Authorization: "Bearer " + env.GROQ_API_KEY },
       body: form,
       signal: AbortSignal.timeout(25000),
     });
     if (response.status === 429) return reply(429);
-    if (!response.ok) return reply(502);
+    if (!response.ok) {
+      console.error("voice: provider HTTP", response.status);
+      return reply(502);
+    }
     const { text } = await response.json();
     if (typeof text !== "string" || !text.trim()) return reply(422);
     return reply(200, { text: text.trim() });
@@ -41,6 +45,7 @@ export async function transcribe(request, env, send = fetch) {
       return reply(400);
     return await providers[provider](audio, env, send);
   } catch {
+    console.error("voice: processing or network failure");
     return reply(502);
   }
 }
