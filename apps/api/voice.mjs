@@ -97,8 +97,16 @@ Do not collapse a history and a plan into one title. Check that every clause was
 Keep titles short. Return a note when no action is requested.`,
   },
   ask: {
-    schema: objectSchema({ answer: { type: "string" } }),
-    prompt: "Answer in the language of the question using only the supplied records. For past events use completed records, never infer completion from a future task. A historical note date is the occurrence day. If insufficient say so. Be concise.",
+    schema: objectSchema({
+      lastOccurrenceRecordNumbers: { type: "array", items: { type: "integer" } },
+      answer: { type: "string" },
+    }),
+    prompt: `Answer briefly in the question language using only the supplied records.
+For a question asking when an activity last happened, put the record numbers of ALL relevant notes explicitly describing that past action in lastOccurrenceRecordNumbers. Otherwise return an empty array.
+Notes do not have a completion checkbox. A past-tense note is evidence of an occurrence. Its noteDate is the date it happened, including today.
+For example a note saying I replaced a filter today answers when I last replaced it, even if a future replacement task exists.
+A task deadline is never evidence of when an action occurred. Exclude plans, negations, and unrelated notes.
+Include the date and recorded quantities in the answer when relevant. If evidence is insufficient, explain what is missing.`,
   },
 };
 
@@ -142,8 +150,29 @@ function expandEntry({ kind, title, due, followUp }) {
   return [entry, { kind: "task", title: followUp.title.trim(), due: next }];
 }
 
-function suggestions(mode, result) {
+function questionRecord(record, index) {
+  const { title, kind, due, done, dateOnly } = record;
+  if (kind === "note") {
+    // Flutter serializes done:false for all notes. That flag has no meaning here.
+    const day = typeof due === "string" ? due.slice(0, 10) : null;
+    return { number: index + 1, title, kind, noteDate: validDate(day) ? day : null };
+  }
+  return { number: index + 1, title, kind, due, dateOnly, done };
+}
+
+function lastOccurrence(numbers, data) {
+  if (!Array.isArray(numbers) || !numbers.length) return null;
+  const today = data.localTime.slice(0, 10);
+  const latest = data.records
+    .filter(r => r.kind === "note" && numbers.includes(r.number) && r.noteDate && r.noteDate <= today)
+    .sort((a, b) => b.noteDate.localeCompare(a.noteDate))[0];
+  return latest ? latest.noteDate + " — " + latest.title : null;
+}
+
+function suggestions(mode, result, data) {
   if (mode === "ask") {
+    const dated = lastOccurrence(result?.lastOccurrenceRecordNumbers, data);
+    if (dated) return { answer: dated };
     if (typeof result?.answer !== "string" || !result.answer.trim()) throw new Error();
     return { answer: result.answer.trim() };
   }
@@ -181,7 +210,7 @@ async function groqText(mode, data, key, send) {
   }
   const choice = (await response.json()).choices[0];
   if (choice.finish_reason !== "stop") throw new Error();
-  return reply(200, suggestions(mode, JSON.parse(choice.message.content)));
+  return reply(200, suggestions(mode, JSON.parse(choice.message.content), data));
 }
 
 async function assistant(request, env, send) {
@@ -196,7 +225,8 @@ async function assistant(request, env, send) {
   const data = { ...clock, text };
   if (mode === "ask") {
     if (!Array.isArray(records) || records.length > 12) return reply(400);
-    data.records = records;
+    if (records.some(r => typeof r?.title !== "string" || !r.title.trim())) return reply(400);
+    data.records = records.map(questionRecord);
   }
   try {
     return await groqText(mode, data, env.GROQ_API_KEY, send);

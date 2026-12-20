@@ -147,7 +147,7 @@ test("preserves Swedish text and explicit time, strips unsafe fields and invalid
 test("ask sends only supplied records and returns only answer", async () => {
   const records = [{title:"Flour"}];
   const response = await handle(note({mode:"ask", text:"What should I buy?",records}),voiceEnv,async(_,init)=>{
-    assert.deepEqual(JSON.parse(JSON.parse(init.body).messages[1].content).records, records);
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).messages[1].content).records, [{number:1,title:"Flour"}]);
     return completion({answer:"Flour", private:true});
   });
   assert.deepEqual(await response.json(),{answer:"Flour"});
@@ -184,4 +184,29 @@ test("follow-up dates handle leap years, unknown origin and explicit overrides",
     const response = await handle(note(),voiceEnv,async()=>completion({items:[record]}));
     assert.equal((await response.json()).items[1].due,expected);
   }
+});
+
+test("last occurrence uses the latest relevant past note, ignoring checkbox and future plans", async () => {
+  const title = "غيرت زيت السيارة 125 ألف كلم";
+  const records = [
+    {kind:"task",title:"تغيير زيت السيارة",done:false,due:"2027-06-20"},
+    {kind:"note",title,done:false,due:"2026-12-20"},
+    {kind:"note",title:"غيرت زيت السيارة 115 ألف كلم",done:false,due:"2026-06-20"},
+    {kind:"note",title:"موعد مقترح",done:false,due:"2027-06-21"},
+    {kind:"note",title:"غيرت الفلتر",done:false,due:"2026-12-21"},
+  ];
+  const response = await handle(note({mode:"ask",text:"متى آخر مرة غيرت زيت السيارة؟",records}),voiceEnv,async(_,init)=>{
+    const data = JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(data.records[1],{number:2,kind:"note",title,noteDate:"2026-12-20"});
+    assert.equal(data.records[0].done,false);
+    return completion({lastOccurrenceRecordNumbers:[1,2,3,4,99],answer:"Insufficient data"});
+  });
+  assert.deepEqual(await response.json(),{answer:"2026-12-20 — "+title});
+});
+
+test("do not use a task deadline as a historical date", async () => {
+  const records = [{kind:"task",title:"Service",done:true,due:"2026-09-10"}];
+  const response = await handle(note({mode:"ask",text:"When was the last service?",records}),voiceEnv,
+    async()=>completion({lastOccurrenceRecordNumbers:[1],answer:"No recorded service date."}));
+  assert.deepEqual(await response.json(),{answer:"No recorded service date."});
 });
