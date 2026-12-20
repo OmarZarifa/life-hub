@@ -1,0 +1,32 @@
+name: Worker CI
+on:
+  push:
+    paths:
+      - 'apps/api/**'
+      - '.node-version'
+      - 'wrangler.jsonc'
+      - '.github/workflows/worker.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - '.node-version'
+      - 'wrangler.jsonc'
+      - '.github/workflows/worker.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Run Worker tests and check the deployment bundle without publishing
+        run: npx --yes wrangler@4.176.0 deploy --dry-run

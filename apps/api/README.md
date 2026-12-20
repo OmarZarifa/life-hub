@@ -6,7 +6,7 @@ The mobile client requires the HTTPS endpoint and the separate session token. Ne
 
 ## Optional voice transcription for one tester
 
-Use a separate Cloudflare Worker on the Free plan. No OpenAI key or Node service is required for voice. In Workers & Pages create a Worker, replace its example module with the contents of voice.mjs and deploy. Add two encrypted secrets in Settings under Variables and Secrets and deploy the changes.
+Use a separate Cloudflare Worker on the Free plan. No OpenAI key or Node service is required for voice. For a new installation create the Worker and add two encrypted runtime secrets under Settings. For an existing installation leave the runtime secrets unchanged.
 
 - GROQ_API_KEY is a key from a dedicated Groq Free account or project. Keep billing disabled.
 - LIFEHUB_TOKEN is a different random password, at least 32 characters. Generate 48 random alphanumeric characters with a password manager. Use a different value from the text service.
@@ -17,6 +17,19 @@ The mobile contract is a bearer-authenticated POST to /transcribe with audio/mp4
 
 ## Groq organizer on the same Worker
 
-Deploy the entire voice.mjs module in place of the earlier Worker. Keep the two existing secrets. Connect the separate Connect AI dialog to the same HTTPS origin with /assistant appended, using the same session token. LifeHub Voice 0.3 mentions OpenAI in the dialog because it originally targeted the Node gateway. This Worker sends requests directly to Groq using its hosted GPT-OSS model. No separate OpenAI credentials are used. Do not direct clients to this Worker without telling users where their data goes.
+Use the automatic deployment described below. Connect the separate Connect AI dialog to the same HTTPS origin with /assistant appended, using the same session token. LifeHub Voice 0.3 mentions OpenAI in the dialog because it originally targeted the Node gateway. This Worker sends requests directly to Groq using its hosted GPT-OSS model. No separate OpenAI credentials are used. Do not direct clients to this Worker without telling users where their data goes.
 
 The arrow sends the editable transcript or typed text with phone local time. No records are sent for extraction. Ask LifeHub can send up to 12 matching entries. Both paths use the same free account quota for the text model. Review suggestions before saving. Neither operation modifies the journal on the server. If the provider rejects the request, check the assistant HTTP log code without copying credentials or personal data.
+
+## Worker continuous delivery
+
+GitHub Actions checks the Worker without production credentials. Cloudflare Workers Builds handles production deployment. Both paths use the test command in wrangler.jsonc. A failing test exits before Wrangler uploads the bundle. Deployment depends on this test gate, independently of the Flutter workflow.
+
+Connect the existing lifehub-voice Worker once through Settings → Builds → Connect. Grant the Cloudflare GitHub app access to OmarZarifa/life-hub only. Use these settings for the current prototype.
+
+- Select feat/mobile-foundation as the production branch. Disable non-production builds. Restrict write access to this branch to trusted maintainers. Switch production to main when the project lands there.
+- Use the repository root. Leave Build command empty. Deploy command is `npx --yes wrangler@4.176.0 deploy`.
+- Include watch paths `apps/api/*`, `wrangler.jsonc` and `.node-version`. Keep GROQ_API_KEY and LIFEHUB_TOKEN as runtime secrets only.
+- Check the first build log for passing tests and match the active deployment to the Git commit. Verify both POST routes reject requests without a token with HTTP 401 and test dictation from the app. A 503 indicates missing runtime configuration.
+
+For recovery, use Deployments to roll back to the last working version, then revert the offending commit on the production branch before pushing other server changes. Avoid editing production source in the dashboard, since the next push replaces it.
