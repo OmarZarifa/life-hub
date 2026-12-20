@@ -159,3 +159,29 @@ test("assistant handles invalid model output and quota without exposing content"
     assert.deepEqual(await response.json(),{});
   }
 });
+
+test("a completed service plus a follow-up produces two searchable cards", async () => {
+  const title = "غيّرت زيت السيارة عند 125000 كم";
+  const repeat = "تغيير زيت السيارة بعد 6 أشهر أو 10000 كم إضافية";
+  const record = {kind:"note", title, due:"2026-12-20",
+    followUp:{title:repeat, monthsAfter:6, due:null}};
+  const response = await handle(note({now:"2026-12-20T02:15:00.000",text:title+" و"+repeat}),voiceEnv,async(_,init)=>{
+    assert.match(JSON.parse(init.body).messages[0].content,/بالعربية/);
+    return completion({items:[record]});
+  });
+  assert.deepEqual(await response.json(),{items:[
+    {kind:"note",title,due:"2026-12-20"},
+    {kind:"task",title:repeat,due:"2027-06-20"},
+  ]});
+});
+test("follow-up dates handle leap years, unknown origin and explicit overrides", async () => {
+  for (const [due, explicit, expected] of [
+    ["2028-01-31",null,"2028-02-29"],
+    [null,null,null],
+    ["2027-12-31","2028-01-10T09:30","2028-01-10T09:30"],
+  ]) {
+    const record = {kind:"note",title:"Service",due,followUp:{title:"Book service",monthsAfter:1,due:explicit}};
+    const response = await handle(note(),voiceEnv,async()=>completion({items:[record]}));
+    assert.equal((await response.json()).items[1].due,expected);
+  }
+});
