@@ -37,3 +37,39 @@ test("keeps the calendar day without making up a midnight reminder", async () =>
   const items = [{ kind: "event", title: "Visit", due: "2026-12-21" }];
   assert.deepEqual(await respond(input, "fake", mock({ items })), { items });
 });
+
+import { transcribe } from "./voice.mjs";
+const voiceEnv = { LIFEHUB_TOKEN: "a".repeat(36), GROQ_API_KEY: "test-key" };
+function recording(token = voiceEnv.LIFEHUB_TOKEN, size = 12) {
+  return new Request("https://example.org/transcribe", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "audio/mp4",
+      "Content-Length": String(size),
+    },
+    body: "0000ftypM4A ",
+  });
+}
+test("voice preserves original language and keeps the session token private", async () => {
+  const result = await transcribe(recording(), voiceEnv, async (url, init) => {
+    assert.ok(url.endsWith("/transcriptions"));
+    assert.equal(init.headers.Authorization, "Bearer test-key");
+    assert.equal(init.body.has("language"), false);
+    assert.equal(init.body.get("file").size, 12);
+    return Response.json({ text: "بكرا köpa mjölk" });
+  });
+  assert.deepEqual(await result.json(), { text: "بكرا köpa mjölk" });
+});
+test("reject unauthorized or oversized recordings before processing", async () => {
+  let calls = 0;
+  const send = async () => { calls++; };
+  assert.equal((await transcribe(recording("bad"), voiceEnv, send)).status, 401);
+  assert.equal((await transcribe(recording(undefined, 2000001), voiceEnv, send)).status, 413);
+  assert.equal(calls, 0);
+});
+test("quota errors do not leak upstream details", async () => {
+  const result = await transcribe(recording(), voiceEnv, async () => new Response("private", {status:429}));
+  assert.equal(result.status, 429);
+  assert.deepEqual(await result.json(), {});
+});
