@@ -1,4 +1,5 @@
 {
+  "undo": "Undo",
   "voiceCloud": "Cloud dictation",
   "voicePrivacy": "Groq · Stop to send, or send automatically after 2 minutes.",
   "voiceSend": "Stop and send",
@@ -29,7 +30,7 @@
   "home": "Capture",
   "library": "Organizer",
   "all": "All",
-  "noAlert": "Saved, but the reminder could not be scheduled.",
+  "noAlert": "Could not activate the alert. Try again.",
   "textEntry": "Type or dictate",
   "audio": "Recordings",
   "listen": "Dictate",
@@ -65,5 +66,8 @@
   "outbox": "Pending recordings",
   "retryVoice": "Send oldest recording",
   "restoreAlerts": "Enable pending reminders",
-  "alertsReady": "Reminders scheduled"
+  "alertsReady": "Reminders scheduled",
+  "testAlert": "Test notifications",
+  "testSent": "Test notification sent",
+  "alertPermission": "Allow LifeHub notifications in Settings and retry."
 }

@@ -257,3 +257,32 @@ test("session validation checks the bearer without contacting the AI provider", 
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { connected: true });
 });
+
+test("extract prompt teaches relative delays and multi-item notes, ask prompt teaches follow-ups", async () => {
+  const prompts = {};
+  for (const mode of ["extract", "ask"]) {
+    await handle(note({ mode, text: "ذكرني بعد عشر دقايق أشرب مي", records: [{ title: "x" }] }), voiceEnv, async (_, init) => {
+      prompts[mode] = JSON.parse(init.body).messages[0].content;
+      return completion(mode === "ask" ? { answer: "ok" } : { items: [{ kind: "task", title: "أشرب مي", due: "2027-01-01T00:10" }] });
+    });
+  }
+  assert.match(prompts.extract, /relative to now/);
+  assert.match(prompts.extract, /localTime/);
+  assert.match(prompts.extract, /separate entries/);
+  assert.match(prompts.ask, /follow-up/);
+});
+test("a relative reminder from the model keeps its minute-level time", async () => {
+  const items = [{ kind: "task", title: "أشرب مي", due: "2027-01-01T00:10" }];
+  const response = await handle(note({ text: "ذكرني بعد عشر دقايق أشرب مي" }), voiceEnv, async () => completion({ items }));
+  assert.deepEqual(await response.json(), { items });
+});
+test("ask forwards follow-up conversation text with the local time", async () => {
+  const text = "Conversation so far:\nQ: شو عندي بكرا؟\nFollow-up: طيب وبعد بكرا؟";
+  const response = await handle(note({ mode: "ask", text, records: [{ title: "موعد", due: "2027-01-02" }] }), voiceEnv, async (_, init) => {
+    const input = JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.match(input.question ?? input.text ?? JSON.stringify(input), /طيب وبعد بكرا/);
+    assert.ok(input.localTime);
+    return completion({ answer: "عندك موعد" });
+  });
+  assert.equal((await response.json()).answer, "عندك موعد");
+});

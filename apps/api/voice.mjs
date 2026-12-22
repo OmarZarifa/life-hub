@@ -101,6 +101,8 @@ Attach the future repeat as followUp on that note, never duplicate it as a separ
 When an explicit interval is given in whole months from the recorded day, set monthsAfter to that number and followUp.due to null. Otherwise monthsAfter is null and followUp.due is the explicit next date if known.
 For all other entries followUp is null. A future action without a past action is a task, never a note.
 Do not collapse a history and a plan into one title. Check that every clause was covered and that no title changed language.
+When a reminder is relative to now, such as in 10 minutes, in an hour, in half an hour, بعد عشر دقايق, بعد نص ساعة or om 10 minuter, compute due as YYYY-MM-DDTHH:mm by adding that delay to the supplied localTime, crossing midnight if needed. Keep the title as the action only, without the timing words, for example drink water.
+Sentences with several actions, for example I bought bread and eggs, I have a doctor appointment tomorrow at ten, I must change the car oil next week, and I put the passport in the second drawer, become separate entries: shopping or notes for what happened, an event for the appointment, a task for the future action, and a note for where an item was put. Never merge them.
 Keep titles short. Return a note when no action is requested.`,
   },
   ask: {
@@ -117,7 +119,8 @@ For a question asking when an activity last happened, put the record numbers of 
 Notes do not have a completion checkbox. A past-tense note is evidence of an occurrence. Its noteDate is the date it happened, including today.
 For example a note saying I replaced a filter today answers when I last replaced it, even if a future replacement task exists.
 A task deadline is never evidence of when an action occurred. Exclude plans, negations, and unrelated notes.
-Include the date and recorded quantities in the answer when relevant. If evidence is insufficient, explain what is missing.`,
+Include the date and recorded quantities in the answer when relevant. If evidence is insufficient, explain what is missing.
+The question may be a follow-up such as and the day after tomorrow? or what about the second one? Use the conversation turns included in the question to understand what is being asked, resolve relative days from localTime, and answer only the follow-up, not the previous question again.`,
   },
 };
 

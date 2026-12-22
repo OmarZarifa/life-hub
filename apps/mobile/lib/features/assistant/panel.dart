@@ -1,13 +1,14 @@
-import 'nano.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/strings.dart';
 import '../organizer/entry.dart';
 import '../organizer/review.dart';
+import '../voice/transcription.dart';
+import '../voice/voice_button.dart';
 import 'gateway.dart';
-import 'session.dart';
 import 'memory.dart';
+import 'nano.dart';
+import 'session.dart';
 
 Future<String?> connect(BuildContext context) async {
   final s = Strings.of(context)!;
@@ -52,17 +53,41 @@ Future<String?> connect(BuildContext context) async {
 }
 
 class AssistantPanel extends StatefulWidget {
-  const AssistantPanel(this.entries, this.gateway, {super.key});
+  const AssistantPanel(
+    this.entries,
+    this.gateway, {
+    this.initialQuestion,
+    this.voice,
+    super.key,
+  });
   final List<Entry> entries;
   final Gateway? gateway;
+  final Transcriber? voice;
+
+  /// A question typed elsewhere; it is asked as soon as the panel opens.
+  final String? initialQuestion;
   @override
   State<AssistantPanel> createState() => _AssistantPanelState();
 }
 
 class _AssistantPanelState extends State<AssistantPanel> {
   final input = TextEditingController();
+  final conversation = Conversation();
   final replies = <Widget>[];
   bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.initialQuestion?.trim() ?? '';
+    if (first.isNotEmpty) {
+      input.text = first;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ask();
+      });
+    }
+  }
+
   @override
   void dispose() {
     input.dispose();
@@ -73,18 +98,27 @@ class _AssistantPanelState extends State<AssistantPanel> {
     final question = input.text.trim();
     if (question.isEmpty || loading) return;
     final s = Strings.of(context)!;
-    final rows = recall(question, widget.entries);
+    final turn = conversation.find(question, widget.entries);
+    final rows = turn.rows;
     setState(() => loading = true);
     input.clear();
-    String? answer;
+    String answer;
+    var failed = false;
     try {
       answer =
-          await (widget.gateway?.ask(question, rows) ??
-              Nano.ask(question, rows));
+          await (widget.gateway?.ask(turn.prompt, rows) ??
+              Nano.ask(turn.prompt, rows));
     } catch (_) {
+      failed = true;
       answer = s.fallback;
     }
     if (!mounted) return;
+    if (failed && rows.isNotEmpty) {
+      answer = localSummary(context, s, rows);
+    }
+    if (answer.isNotEmpty && !answer.startsWith(s.fallback)) {
+      conversation.recordAnswer(answer);
+    }
     setState(() {
       loading = false;
       replies.insert(
@@ -96,7 +130,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(question, style: Theme.of(context).textTheme.titleMedium),
-                if (answer != null) Text(answer),
+                if (answer.isNotEmpty) Text(answer),
                 const SizedBox(height: 8),
                 Text(rows.isEmpty ? s.noMatches : s.matches),
                 for (final row in rows)
@@ -136,6 +170,11 @@ class _AssistantPanelState extends State<AssistantPanel> {
                 onSubmitted: (_) => ask(),
                 decoration: InputDecoration(
                   hintText: s.askHint,
+                  prefixIcon: VoiceButton(
+                    (words) => input.text = words,
+                    enabled: !loading,
+                    server: widget.voice,
+                  ),
                   suffixIcon: IconButton(
                     tooltip: s.assistant,
                     onPressed: loading ? null : ask,
@@ -156,4 +195,16 @@ class _AssistantPanelState extends State<AssistantPanel> {
       ),
     );
   }
+}
+
+/// Builds a compact offline answer listing matched entries and their dates.
+String localSummary(BuildContext context, Strings s, List<Entry> rows) {
+  final lines = [
+    s.fallback,
+    for (final row in rows)
+      row.due == null
+          ? '• ${row.title}'
+          : '• ${row.title} (${dateLabel(context, row.due!, dateOnly: row.dateOnly)})',
+  ];
+  return lines.join('\n');
 }

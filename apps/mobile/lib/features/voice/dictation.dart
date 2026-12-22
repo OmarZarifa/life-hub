@@ -28,10 +28,10 @@ class Dictation extends StatefulWidget {
   final VoidCallback submit;
   final ValueChanged<bool> busy;
   @override
-  State<Dictation> createState() => _DictationState();
+  State<Dictation> createState() => DictationState();
 }
 
-class _DictationState extends State<Dictation> {
+class DictationState extends State<Dictation> {
   Transcriber? get server => widget.server;
   CloudClip? clip;
   Timer? limit;
@@ -200,6 +200,15 @@ class _DictationState extends State<Dictation> {
     ).showSnackBar(SnackBar(content: Text(Strings.of(context)!.speechIssue)));
   }
 
+  Future<void> startWidgetCapture() async {
+    if (!mounted || active || sending || starting || widget.locked) return;
+    if (server == null) {
+      await start();
+    } else {
+      await toggleCloud();
+    }
+  }
+
   Future<void> start() async {
     if (starting) return;
     if (active) {
@@ -272,7 +281,9 @@ class _DictationState extends State<Dictation> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context)!;
-    final color = active ? const Color(0xffbb4236) : const Color(0xff086457);
+    final color = active
+        ? const Color(0xffbb4236)
+        : Theme.of(context).colorScheme.primary;
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -307,6 +318,7 @@ class _DictationState extends State<Dictation> {
                         ? (server == null ? s.stopSpeech : s.voiceSend)
                         : s.listen,
                     iconSize: 48,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     onPressed: sending || widget.locked
                         ? null
                         : server == null
@@ -356,6 +368,10 @@ class _DictationState extends State<Dictation> {
                 readOnly: active,
                 minLines: 1,
                 maxLines: 4,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) {
+                  if (!active && !widget.locked) widget.submit();
+                },
                 decoration: InputDecoration(
                   hintText: s.typeHint,
                   filled: true,

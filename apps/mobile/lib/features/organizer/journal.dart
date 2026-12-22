@@ -15,21 +15,44 @@ class Journal {
   Future<Database> get _database => _opening ??= _factory.openDatabase(
     '${directory.path}/organizer.db',
     options: OpenDatabaseOptions(
-      version: 1,
+      version: 4,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _addAlerts(db);
+        if (oldVersion < 3) {
+          await db.execute("ALTER TABLE entries ADD COLUMN section TEXT");
+        }
+        if (oldVersion < 4) {
+          await db.execute("ALTER TABLE entries ADD COLUMN attachments TEXT");
+        }
+      },
       onCreate: (db, version) async {
         await db.execute(
-          'CREATE TABLE entries (id INTEGER PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, due TEXT, dateOnly INTEGER NOT NULL, done INTEGER NOT NULL, position INTEGER NOT NULL)',
+          'CREATE TABLE entries (id INTEGER PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, due TEXT, dateOnly INTEGER NOT NULL, done INTEGER NOT NULL, position INTEGER NOT NULL, section TEXT, attachments TEXT)',
         );
+        await _addAlerts(db);
         await db.execute('CREATE TABLE imports (name TEXT PRIMARY KEY)');
       },
     ),
   );
+
+  Future<void> _addAlerts(Database db) async {
+    await db.execute(
+      "ALTER TABLE entries ADD COLUMN frequency TEXT NOT NULL DEFAULT 'once'",
+    );
+    await db.execute(
+      'ALTER TABLE entries ADD COLUMN advance INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('ALTER TABLE entries ADD COLUMN snooze TEXT');
+  }
 
   Map<String, Object?> _row(Entry item, int position) => {
     ...item.toJson(),
     'dateOnly': item.dateOnly ? 1 : 0,
     'done': item.done ? 1 : 0,
     'position': position,
+    'attachments': item.attachments.isEmpty
+        ? null
+        : jsonEncode([for (final a in item.attachments) a.toJson()]),
   };
 
   Future<void> _migrate(Database db) async {
@@ -71,6 +94,9 @@ class Journal {
           ...row,
           'done': row['done'] == 1,
           'dateOnly': row['dateOnly'] == 1,
+          'attachments': row['attachments'] is String
+              ? jsonDecode(row['attachments'] as String)
+              : const [],
         }),
     ];
   }

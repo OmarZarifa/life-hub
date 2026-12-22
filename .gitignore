@@ -9,3 +9,4 @@
 .wrangler/
 .dev.vars
 .dev.vars.*
+apps/mobile/android/key.properties

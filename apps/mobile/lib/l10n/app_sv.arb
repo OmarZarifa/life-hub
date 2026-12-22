@@ -1,4 +1,5 @@
 {
+  "undo": "Ångra",
   "voiceCloud": "Molndiktering",
   "voicePrivacy": "Groq · Stoppa för att skicka. Skickas automatiskt efter två minuter.",
   "voiceSend": "Stoppa och skicka",
@@ -29,7 +30,7 @@
   "home": "Fånga",
   "library": "Listor",
   "all": "Alla",
-  "noAlert": "Sparat, men påminnelsen kunde inte schemaläggas.",
+  "noAlert": "Kunde inte aktivera aviseringen. Försök igen.",
   "textEntry": "Skriv eller diktera",
   "audio": "Inspelningar",
   "listen": "Diktera",
@@ -65,5 +66,8 @@
   "outbox": "Väntande inspelningar",
   "retryVoice": "Skicka äldsta inspelningen",
   "restoreAlerts": "Aktivera väntande påminnelser",
-  "alertsReady": "Påminnelser schemalagda"
+  "alertsReady": "Påminnelser schemalagda",
+  "testAlert": "Testa aviseringar",
+  "testSent": "Testavisering skickad",
+  "alertPermission": "Tillåt aviseringar för LifeHub i inställningarna och försök igen."
 }

@@ -10,8 +10,12 @@ import android.speech.SpeechRecognizer
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
-class AutoDictation(private val context: Context, messenger: BinaryMessenger) {
-    private val channel = MethodChannel(messenger, "lifehub/dictation")
+class AutoDictation(
+    private val context: Context,
+    messenger: BinaryMessenger,
+    name: String = "lifehub/dictation",
+) {
+    private val channel = MethodChannel(messenger, name)
     private var recognizer: SpeechRecognizer? = null
 
     init {

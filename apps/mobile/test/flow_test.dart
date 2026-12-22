@@ -17,7 +17,11 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'buy flour and milk');
     await tester.tap(find.byTooltip('Review'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Save'));
+    await tester.scrollUntilVisible(
+      find.text('Save'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('milk'), findsOneWidget);
@@ -29,5 +33,10 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('flour'), findsNothing);
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pumpAndSettle();
+    expect(find.text('flour'), findsOneWidget);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, true);
+    expect(find.byIcon(Icons.undo), findsNothing);
   });
 }

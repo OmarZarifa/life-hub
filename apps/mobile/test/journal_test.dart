@@ -77,4 +77,39 @@ void main() {
       expect((await store.read()).map((e) => e.title), ['keep', 'migrate']);
     },
   );
+
+  test(
+    'upgrades a populated version 1 database and keeps custom sections',
+    () async {
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        '${dir.path}/organizer.db',
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) async {
+            await db.execute(
+              'CREATE TABLE entries (id INTEGER PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, due TEXT, dateOnly INTEGER NOT NULL, done INTEGER NOT NULL, position INTEGER NOT NULL)',
+            );
+            await db.execute('CREATE TABLE imports (name TEXT PRIMARY KEY)');
+            await db.execute(
+              "INSERT INTO entries VALUES (13,'saved','task',NULL,0,0,1)",
+            );
+          },
+        ),
+      );
+      await db.close();
+      expect((await store.read()).single.title, 'saved');
+      final e = Entry(
+        'renew',
+        Kind.task,
+        section: 'work',
+        due: DateTime(2027, 3, 8, 9),
+        frequency: Frequency.quarterly,
+        advance: 10,
+      );
+      await store.apply([e]);
+      await store.close();
+      store = open();
+      expect((await store.read()).first.toJson(), e.toJson());
+    },
+  );
 }
