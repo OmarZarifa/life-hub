@@ -310,12 +310,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(restored, ['/cache/trash/passport.pdf']);
 
-    // Delete again and unmount -> trashes new URI and purges trash on dispose.
+    // Delete again -> SnackBar auto-dismisses, and unmount purges trash.
     await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('حذف'));
     await tester.pumpAndSettle();
     expect(trashed, [pdf.path, 'content://media/external/file/99']);
+    expect(find.text('تم الحذف'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('تم الحذف'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

@@ -349,9 +349,9 @@ class _OrganizerState extends State<Organizer> with WidgetsBindingObserver {
     }
   }
 
-  void message(String value) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(value)));
+  void message(String value) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(value), behavior: SnackBarBehavior.floating),
+  );
   @override
   void dispose() {
     unawaited(clearTrash());
@@ -460,6 +460,9 @@ class _OrganizerState extends State<Organizer> with WidgetsBindingObserver {
           ..showSnackBar(
             SnackBar(
               content: Text(s.label('تم الحذف', 'Removed', 'Borttaget')),
+              behavior: SnackBarBehavior.floating,
+              persist: false,
+              duration: const Duration(seconds: 4),
               action: back == null
                   ? null
                   : SnackBarAction(
