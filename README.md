@@ -1,6 +1,18 @@
+<p align="left">
+  <img src="docs/icon.png" alt="LifeHub App Icon" width="72" height="72" />
+</p>
+
 # LifeHub
 
 A voice-first personal memory and organizer app for Android (with iOS support planned). Record a thought in Arabic, English, or Swedish, review structured items before saving, attach documents or photos, and find anything later by asking questions or browsing category tiles.
+
+---
+
+## Screenshots
+
+| Voice Capture | Review & Attachments | Category Grid | Private Vault |
+| :---: | :---: | :---: | :---: |
+| ![Voice Capture](docs/screenshots/01-capture.png) | ![Review & Attachments](docs/screenshots/02-review.png) | ![Category Grid](docs/screenshots/03-categories.png) | ![Private Vault](docs/screenshots/04-vault.png) |
 
 ---
 
@@ -148,6 +160,7 @@ life-hub/
 │       │   │   └── voice/      # Dictation, cloud audio outbox, recorder, voice button
 │       │   └── l10n/           # Arabic (RTL), English, and Swedish localizations
 │       └── test/               # Unit & widget test suites
+├── docs/                       # App icon and screenshots used in README
 ├── tools/transfer/             # ADB helper scripts for migrating preview app data
 ├── wrangler.jsonc              # Cloudflare Worker configuration
 └── README.md
