@@ -20,6 +20,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var attachments: Attachments? = null
     private var vaultLock: VaultLock? = null
     private var widget: MethodChannel? = null
+    private var share: MethodChannel? = null
 
     // Set when the activity was started by the home screen widget and Dart has not asked yet.
     private var pendingCapture: String? = null
@@ -69,6 +70,27 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+        share = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifehub/share").also {
+            it.setMethodCallHandler { call, result ->
+                if (call.method != "shareText") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val text = call.argument<String>("text")
+                val subject = call.argument<String>("subject")
+                if (text.isNullOrBlank()) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                    if (!subject.isNullOrBlank()) putExtra(Intent.EXTRA_SUBJECT, subject)
+                }
+                startActivity(Intent.createChooser(send, subject))
+                result.success(true)
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -81,6 +103,8 @@ class MainActivity : FlutterFragmentActivity() {
         vaultLock = null
         widget?.setMethodCallHandler(null)
         widget = null
+        share?.setMethodCallHandler(null)
+        share = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

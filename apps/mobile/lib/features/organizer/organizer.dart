@@ -20,6 +20,7 @@ import 'labels.dart';
 import 'parser.dart';
 import 'reminders.dart';
 import 'review.dart';
+import 'share_list.dart';
 import 'today.dart';
 import 'topics.dart';
 import 'vault_lock.dart';
@@ -626,6 +627,24 @@ class _OrganizerState extends State<Organizer> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _shareShoppingList(List<Entry> items, Strings s) async {
+    final body = formatShoppingList(items, s);
+    if (body.isEmpty) return;
+    final shared = await ShareList.shareText(
+      body,
+      subject: topicTitle('shopping', s),
+    );
+    if (!shared && mounted) {
+      message(
+        s.label(
+          'تم نسخ قائمة المشتريات',
+          'Shopping list copied',
+          'Inköpslistan kopierad',
+        ),
+      );
+    }
+  }
+
   String _sectionLabel(String key, Strings s) => key == '__other__'
       ? s.label('أخرى', 'Other', 'Övrigt')
       : topicTitle(key, s);
@@ -959,6 +978,18 @@ class _OrganizerState extends State<Organizer> with WidgetsBindingObserver {
                     vaultUnlocked = false;
                     section = null;
                   }),
+                ),
+              if (key == 'shopping')
+                IconButton(
+                  tooltip: s.label(
+                    'مشاركة القائمة',
+                    'Share list',
+                    'Dela lista',
+                  ),
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: visible.isEmpty || writing
+                      ? null
+                      : () => unawaited(_shareShoppingList(visible, s)),
                 ),
               IconButton(
                 tooltip: s.manualEntry,
